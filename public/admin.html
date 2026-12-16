@@ -1,0 +1,2102 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseVibe Admin — Painel do Dono</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      overflow-x: hidden;
+      color-scheme: dark;
+    }
+
+    .cal-day-btn {
+      transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .cal-day-btn:hover:not(:disabled) {
+      transform: scale(1.06);
+    }
+
+    .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .text-gradient {
+      background: linear-gradient(135deg, #c084fc 0%, #38bdf8 50%, #f472b6 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+    }
+
+    .glass-panel {
+      background: linear-gradient(145deg, rgba(24, 24, 31, 0.92), rgba(15, 15, 20, 0.98));
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .hero-mesh {
+      background-image:
+        radial-gradient(at 15% 15%, rgba(168, 85, 247, 0.22) 0px, transparent 50%),
+        radial-gradient(at 85% 85%, rgba(6, 182, 212, 0.16) 0px, transparent 50%);
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes modalSlideUp {
+      from { opacity: 0; transform: translateY(16px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-animate {
+      animation: modalSlideUp 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-purple-500 selection:text-white min-h-screen">
+
+  <!-- ==================== SCREEN 1: OWNER LOGIN GATE ==================== -->
+  <section id="loginGate" class="min-h-screen hero-mesh flex items-center justify-center p-4">
+    <div class="w-full max-w-md glass-panel rounded-3xl p-7 sm:p-8 shadow-2xl space-y-6">
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-purple-600 via-pink-500 to-cyan-400 flex items-center justify-center mx-auto shadow-lg shadow-purple-600/30">
+          <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+          </svg>
+        </div>
+        <h1 class="font-display text-2xl font-extrabold text-white">
+          Pulse<span class="text-gradient">Vibe</span> Admin
+        </h1>
+        <p class="text-xs sm:text-sm text-zinc-400">
+          Painel exclusivo do dono para cadastrar eventos, configurar InfinitePay e controlar a portaria.
+        </p>
+      </div>
+
+      <form id="ownerLoginForm" class="space-y-4">
+        <div>
+          <label for="loginEmail" class="block text-xs font-semibold text-zinc-300 mb-1.5">E-mail do Administrador</label>
+          <input
+            id="loginEmail"
+            type="email"
+            required
+            placeholder="dono@pulsevibe.com"
+            class="w-full px-4 py-3 rounded-xl bg-zinc-950/90 border border-zinc-800 focus:border-purple-500 focus:outline-none text-sm text-white placeholder-zinc-500"
+          />
+        </div>
+        <div>
+          <label for="loginPassword" class="block text-xs font-semibold text-zinc-300 mb-1.5">Senha</label>
+          <input
+            id="loginPassword"
+            type="password"
+            required
+            placeholder="••••••••"
+            class="w-full px-4 py-3 rounded-xl bg-zinc-950/90 border border-zinc-800 focus:border-purple-500 focus:outline-none text-sm text-white placeholder-zinc-500"
+          />
+        </div>
+
+        <button id="loginSubmitBtn" type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-500 hover:from-purple-500 hover:to-cyan-400 text-white font-bold text-sm shadow-lg shadow-purple-600/25 transition-all active:scale-95">
+          Entrar no Painel do Dono
+        </button>
+      </form>
+
+      <div class="pt-4 border-t border-zinc-800/90 space-y-3 text-center">
+        <p class="text-[11px] text-zinc-500">Ainda configurando sua conta admin no Console do Firebase?</p>
+        <button id="enterPreviewBtn" type="button" class="w-full py-2.5 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition-colors">
+          Acessar em Modo Preview (Testar Agora)
+        </button>
+        <a href="index.html" class="inline-flex items-center justify-center gap-1.5 text-xs text-cyan-400 hover:text-cyan-300 font-medium pt-1">
+          ← Voltar para a vitrine dos clientes
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCREEN 2: OWNER DASHBOARD SHELL ==================== -->
+  <div id="adminShell" class="hidden min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Desktop Sidebar -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-72 bg-zinc-950 border-r border-zinc-800/80 shrink-0 sticky top-0 h-screen">
+      <div class="p-6 border-b border-zinc-800/80 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-600 via-pink-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-purple-600/25 shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/>
+          </svg>
+        </div>
+        <div>
+          <span class="font-display font-extrabold text-lg text-white block leading-tight">Pulse<span class="text-gradient">Vibe</span></span>
+          <span class="text-[10px] uppercase tracking-widest text-purple-400 font-bold">Painel do Dono</span>
+        </div>
+      </div>
+
+      <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto">
+        <button data-nav="dashboard" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all">
+          <span>📊</span><span>Visão Geral</span>
+        </button>
+        <button data-nav="editor" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all">
+          <span>➕</span><span id="sidebarEditorLabel">Adicionar Evento</span>
+        </button>
+        <button data-nav="events" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all">
+          <span>🎪</span><span>Meus Eventos</span>
+          <span id="navEventsCount" class="ml-auto px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300 text-xs font-bold">0</span>
+        </button>
+        <button data-nav="orders" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all">
+          <span>💳</span><span>Vendas InfinitePay</span>
+        </button>
+        <button data-nav="staff" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all">
+          <span>📱</span><span>Portaria (App Android)</span>
+        </button>
+        <button data-nav="settings" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all">
+          <span>⚙️</span><span>Configurar InfinitePay</span>
+        </button>
+      </nav>
+
+      <div class="p-4 border-t border-zinc-800/80 space-y-3">
+        <div class="p-3 rounded-xl bg-zinc-900/90 border border-zinc-800 space-y-1">
+          <div class="flex items-center gap-2 text-xs font-semibold">
+            <span id="dbDotDesktop" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="dbStatusDesktop" class="text-zinc-300">Conectando...</span>
+          </div>
+          <p id="ownerEmailDisplay" class="text-[11px] text-zinc-500 truncate">Modo Preview</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <a href="index.html" target="_blank" rel="noopener" class="py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-cyan-400 text-xs font-bold text-center transition-colors">
+            Ver Loja ↗
+          </a>
+          <button type="button" onclick="logoutOwner()" class="py-2.5 px-3 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-300 text-xs font-bold transition-colors">
+            Sair
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Top Header & Tabs -->
+    <header class="lg:hidden sticky top-0 z-30 bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800">
+      <div class="px-4 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-purple-600 to-cyan-400 flex items-center justify-center">
+            <span class="text-white font-display font-extrabold text-sm">PV</span>
+          </div>
+          <div>
+            <span class="font-display font-bold text-white text-base block leading-none">Painel do Dono</span>
+            <span id="dbStatusMobile" class="text-[11px] text-amber-400 font-medium">Conectando...</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <a href="index.html" class="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-cyan-400 text-xs font-bold">Loja ↗</a>
+          <button type="button" onclick="logoutOwner()" class="px-3 py-2 rounded-xl bg-red-500/15 text-red-300 text-xs font-bold">Sair</button>
+        </div>
+      </div>
+
+      <div class="px-4 pb-3 flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <button data-nav="dashboard" class="nav-item-mobile px-3.5 py-2 rounded-xl text-xs font-bold shrink-0">📊 Resumo</button>
+        <button data-nav="editor" class="nav-item-mobile px-3.5 py-2 rounded-xl text-xs font-bold shrink-0">➕ Novo Evento</button>
+        <button data-nav="events" class="nav-item-mobile px-3.5 py-2 rounded-xl text-xs font-bold shrink-0">🎪 Eventos</button>
+        <button data-nav="orders" class="nav-item-mobile px-3.5 py-2 rounded-xl text-xs font-bold shrink-0">💳 Vendas</button>
+        <button data-nav="staff" class="nav-item-mobile px-3.5 py-2 rounded-xl text-xs font-bold shrink-0">📱 Portaria</button>
+        <button data-nav="settings" class="nav-item-mobile px-3.5 py-2 rounded-xl text-xs font-bold shrink-0">⚙️ InfinitePay</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-10 max-w-6xl w-full mx-auto space-y-8">
+
+      <!-- ==================== SECTION: DASHBOARD ==================== -->
+      <section id="view-dashboard" class="admin-view space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-purple-400">Central de Controle</span>
+            <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-0.5">Visão Geral da Bilheteria</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button type="button" onclick="seedInitialEvents()" class="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-xs font-bold transition-colors">
+              ☁️ Enviar 1 Evento Exemplo p/ Banco
+            </button>
+            <button type="button" onclick="startNewEventEditor()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-500 hover:from-purple-500 hover:to-cyan-400 text-white text-xs sm:text-sm font-bold shadow-lg shadow-purple-600/25 transition-all active:scale-95">
+              + Adicionar Novo Evento
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="glass-panel rounded-2xl p-5 space-y-1">
+            <span class="text-xs text-zinc-400 font-medium">Eventos Ativos</span>
+            <p id="kpiEvents" class="font-display text-3xl font-extrabold text-white">0</p>
+            <span class="text-[11px] text-purple-400">Visíveis na vitrine pública</span>
+          </div>
+          <div class="glass-panel rounded-2xl p-5 space-y-1">
+            <span class="text-xs text-zinc-400 font-medium">Ingressos Vendidos</span>
+            <p id="kpiSold" class="font-display text-3xl font-extrabold text-cyan-400">0</p>
+            <span id="kpiCapacity" class="text-[11px] text-zinc-400">de 0 disponíveis</span>
+          </div>
+          <div class="glass-panel rounded-2xl p-5 space-y-1">
+            <span class="text-xs text-zinc-400 font-medium">Receita Estimada</span>
+            <p id="kpiRevenue" class="font-display text-3xl font-extrabold text-emerald-400">R$ 0,00</p>
+            <span class="text-[11px] text-emerald-300/80">PIX 0% + Cartão InfinitePay</span>
+          </div>
+          <div class="glass-panel rounded-2xl p-5 space-y-1">
+            <span class="text-xs text-zinc-400 font-medium">Equipe Portaria</span>
+            <p id="kpiStaff" class="font-display text-3xl font-extrabold text-pink-400">0</p>
+            <span class="text-[11px] text-zinc-400">Operadores liberados p/ App</span>
+          </div>
+        </div>
+
+        <div class="glass-panel rounded-3xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display font-bold text-lg text-white">Ocupação dos Lotes por Evento</h3>
+            <button type="button" onclick="navigateTo('events')" class="text-xs font-bold text-cyan-400 hover:text-cyan-300">Gerenciar todos →</button>
+          </div>
+          <div id="dashboardOccupancyList" class="space-y-4"></div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTION: ADD / EDIT EVENT ==================== -->
+      <section id="view-editor" class="admin-view hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span id="editorEyebrow" class="text-xs font-bold uppercase tracking-widest text-cyan-400">Publicação Instantânea</span>
+            <h2 id="editorHeading" class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-0.5">Cadastrar Novo Evento</h2>
+          </div>
+          <button id="cancelEditBtn" type="button" onclick="startNewEventEditor(); navigateTo('events');" class="hidden px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold">
+            Cancelar Edição
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          <form id="eventEditorForm" class="xl:col-span-8 glass-panel rounded-3xl p-5 sm:p-7 space-y-6">
+            <input id="evEditId" type="hidden" value="" />
+
+            <div class="space-y-4">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-purple-400 border-b border-zinc-800 pb-2">1. Informações da Festa / Show</h3>
+
+              <div>
+                <label for="evTitle" class="block text-xs font-semibold text-zinc-300 mb-1.5">Nome do Evento *</label>
+                <input id="evTitle" type="text" required placeholder="Ex: Festival Verão Amazônia 2027" class="w-full px-4 py-3 rounded-xl bg-zinc-950 border border-zinc-800 focus:border-purple-500 focus:outline-none text-sm text-white" />
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div>
+                  <label for="evCategory" class="block text-xs font-semibold text-zinc-300 mb-1.5">Categoria *</label>
+                  <select id="evCategory" required class="w-full px-3.5 py-3 rounded-xl bg-zinc-950 border border-zinc-800 focus:border-purple-500 focus:outline-none text-sm text-white cursor-pointer">
+                    <option value="Festival">🎪 Festival</option>
+                    <option value="Festa">🥂 Festa & Balada</option>
+                    <option value="Show">🎸 Show ao Vivo</option>
+                    <option value="Eletrônica">🎧 Eletrônica</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="evCity" class="block text-xs font-semibold text-zinc-300 mb-1.5">Cidade *</label>
+                  <input
+                    id="evCity"
+                    type="text"
+                    required
+                    placeholder="Ex: Belém, PA"
+                    class="w-full px-3.5 py-3 rounded-xl bg-zinc-950 border border-zinc-800 focus:border-purple-500 focus:outline-none text-sm text-white placeholder-zinc-500"
+                  />
+                </div>
+
+                <div>
+                  <label for="evBadge" class="block text-xs font-semibold text-zinc-300 mb-1.5">Etiqueta (Badge)</label>
+                  <input id="evBadge" type="text" placeholder="Ex: 1º Lote • Open Bar" class="w-full px-3.5 py-3 rounded-xl bg-zinc-950 border border-zinc-800 focus:border-purple-500 focus:outline-none text-sm text-white" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Data e Horário *</label>
+                  <input id="evDate" type="hidden" value="" />
+                  <button
+                    id="evDateTrigger"
+                    type="button"
+                    onclick="openModernCalendar()"
+                    class="w-full px-4 py-3 rounded-xl bg-zinc-950 border border-zinc-800 hover:border-purple-500/70 focus:border-purple-500 focus:outline-none text-sm text-left flex items-center justify-between gap-3 transition-colors group"
+                  >
+                    <span id="evDateTriggerText" class="text-zinc-500 truncate">Selecionar data e horário...</span>
+                    <span class="w-8 h-8 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-300 group-hover:bg-purple-500/25 flex items-center justify-center shrink-0 transition-colors">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                      </svg>
+                    </span>
+                  </button>
+                  <span id="evDateFormattedHint" class="text-[11px] text-cyan-400 mt-1 block">Clique para abrir o calendário</span>
+                </div>
+                <div>
+                  <label for="evVenue" class="block text-xs font-semibold text-zinc-300 mb-1.5">Local / Casa de Show *</label>
+                  <input id="evVenue" type="text" required placeholder="Ex: Bar do Borracha" class="w-full px-4 py-3 rounded-xl bg-zinc-950 border border-zinc-800 focus:border-purple-500 focus:outline-none text-sm text-white" />
+                </div>
+              </div>
+
+              <div>
+                <label for="evLineup" class="block text-xs font-semibold text-zinc-300 mb-1.5">Line-up / Atrações (separe por vírgula)</label>
+                <input id="evLineup" type="text" placeholder="Ex: Banda Invencíveis, DJ Convidado, Atração Surpresa" class="w-full px-4 py-3 rounded-xl bg-zinc-950 border border-zinc-800 focus:border-purple-500 focus:outline-none text-sm text-white" />
+              </div>
+
+              <div>
+                <label for="evDescription" class="block text-xs font-semibold text-zinc-300 mb-1.5">Descrição do Evento *</label>
+                <textarea id="evDescription" rows="3" required placeholder="Conte os detalhes da estrutura, som, open bar, classificação etária..." class="w-full px-4 py-3 rounded-xl bg-zinc-950 border border-zinc-800 focus:border-purple-500 focus:outline-none text-sm text-white"></textarea>
+              </div>
+
+              <div class="space-y-2.5">
+                <label for="evImage" class="block text-xs font-semibold text-zinc-300">Imagem de Capa (URL)</label>
+                <input id="evImage" type="url" placeholder="https://..." class="w-full px-4 py-3 rounded-xl bg-zinc-950 border border-zinc-800 focus:border-purple-500 focus:outline-none text-xs text-white font-mono" />
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-[11px] text-zinc-500">Capas prontas:</span>
+                  <button type="button" onclick="applyImagePreset('festival')" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-200 font-medium">🎪 Festival</button>
+                  <button type="button" onclick="applyImagePreset('eletronica')" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-200 font-medium">🎧 Eletrônica</button>
+                  <button type="button" onclick="applyImagePreset('festa')" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-200 font-medium">🥂 Balada</button>
+                  <button type="button" onclick="applyImagePreset('show')" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-200 font-medium">🎸 Show</button>
+                </div>
+              </div>
+
+              <label class="flex items-center gap-3 p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 cursor-pointer hover:border-purple-500/40 transition-colors">
+                <input id="evFeatured" type="checkbox" class="w-4 h-4 accent-purple-500 rounded" />
+                <div>
+                  <span class="text-xs font-bold text-white block">Fixar como Evento Destaque no topo da página</span>
+                  <span class="text-[11px] text-zinc-400">Exibe este evento no banner principal do site dos clientes.</span>
+                </div>
+              </label>
+            </div>
+
+            <div class="space-y-4">
+              <div class="flex items-center justify-between border-b border-zinc-800 pb-2">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-cyan-400">2. Setores, Lotes e Preços</h3>
+                <button type="button" onclick="addTierRow()" class="px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-bold">
+                  + Adicionar Setor
+                </button>
+              </div>
+
+              <div id="tiersBuilderList" class="space-y-3"></div>
+            </div>
+
+            <div class="pt-2 flex flex-col sm:flex-row items-center justify-end gap-3">
+              <button type="button" onclick="startNewEventEditor()" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-bold">
+                Limpar Formulário
+              </button>
+              <button id="saveEventBtn" type="submit" class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-500 hover:from-purple-500 hover:to-cyan-400 text-white font-extrabold text-sm shadow-lg shadow-purple-600/25 transition-all active:scale-95">
+                🚀 Publicar Evento Agora
+              </button>
+            </div>
+          </form>
+
+          <div class="xl:col-span-4 space-y-3 xl:sticky xl:top-8">
+            <span class="text-xs font-bold uppercase tracking-wider text-zinc-400 block">Prévia na Vitrine dos Clientes</span>
+            <div id="liveEventPreviewCard" class="glass-panel rounded-3xl overflow-hidden shadow-2xl"></div>
+            <p class="text-[11px] text-zinc-500 leading-relaxed">
+              Assim que você clicar em <strong>Publicar</strong>, o evento aparece instantaneamente no arquivo <code class="text-cyan-400">index.html</code> conectado ao Firestore <code class="text-purple-400">pulse-vibe-456fc</code>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTION: MANAGE EVENTS LIST ==================== -->
+      <section id="view-events" class="admin-view hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-purple-400">Catálogo Oficial</span>
+            <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-0.5">Gerenciar Eventos & Lotes</h2>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <input id="adminEventSearch" type="text" placeholder="Buscar evento..." class="px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:border-purple-500 focus:outline-none w-48 sm:w-64" />
+            <button type="button" onclick="startNewEventEditor()" class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shrink-0">
+              + Novo
+            </button>
+          </div>
+        </div>
+
+        <div id="adminEventsList" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+      </section>
+
+      <!-- ==================== SECTION: INFINITEPAY ORDERS ==================== -->
+      <section id="view-orders" class="admin-view hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-emerald-400">Financeiro</span>
+            <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-0.5">Vendas & Pedidos InfinitePay</h2>
+          </div>
+          <select id="orderStatusFilter" class="px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-200 focus:border-emerald-400 focus:outline-none">
+            <option value="all">Todos os Status</option>
+            <option value="paid">Pagos (Aprovados)</option>
+            <option value="pending">Pendentes</option>
+            <option value="refunded">Estornados / Cancelados</option>
+            <option value="expired">Expirados</option>
+          </select>
+        </div>
+
+        <div id="ordersListContainer" class="space-y-3"></div>
+      </section>
+
+      <!-- ==================== SECTION: PORTARIA STAFF (ANDROID APP) ==================== -->
+      <section id="view-staff" class="admin-view hidden space-y-6">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-cyan-400">Segurança Anti-Fraude</span>
+          <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-0.5">Equipe de Portaria (App Android)</h2>
+          <p class="text-xs sm:text-sm text-zinc-400 mt-1">
+            Libere os operadores que vão escanear os QR Codes na entrada da festa. Ao final do evento, revogue o acesso com 1 clique.
+          </p>
+        </div>
+
+        <form id="staffCreateForm" class="glass-panel rounded-3xl p-5 sm:p-6 space-y-4">
+          <h3 class="font-display font-bold text-sm text-white">Liberar Novo Operador de Portaria</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <input id="stName" type="text" required placeholder="Nome (Ex: Carlos Segurança)" class="px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+            <input id="stEmail" type="email" required placeholder="E-mail de login no App" class="px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+            <input id="stGate" type="text" required placeholder="Portão (Ex: Portaria VIP)" class="px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs transition-all">
+              + Autorizar no App
+            </button>
+          </div>
+          <p class="text-[11px] text-zinc-500">
+            Lembrete: cadastre também o e-mail e uma senha temporária deste operador em <strong>Firebase Console → Authentication → Users</strong> para ele entrar no App Android.
+          </p>
+        </form>
+
+        <div id="staffListContainer" class="space-y-3"></div>
+      </section>
+
+      <!-- ==================== SECTION: INFINITEPAY API SETTINGS ==================== -->
+      <section id="view-settings" class="admin-view hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-emerald-400">Gateway de Pagamento</span>
+            <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-0.5">Configurar API da InfinitePay</h2>
+            <p class="text-xs sm:text-sm text-zinc-400 mt-1">
+              Salve sua <strong>InfiniteTag</strong> e sua <strong>API Key</strong> com segurança. Os dados ficam trancados no Firestore e só o seu login de dono e o servidor conseguem acessar.
+            </p>
+          </div>
+          <div id="infinitePayConfigStatusBadge" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold shrink-0">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span>Aguardando configuração</span>
+          </div>
+        </div>
+
+        <form id="infinitePayConfigForm" class="glass-panel rounded-3xl p-6 sm:p-7 space-y-5 max-w-2xl">
+          <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 space-y-1.5">
+            <p class="text-xs font-bold text-emerald-300">🔒 Armazenamento Privado Protegido</p>
+            <p class="text-[11px] text-zinc-300 leading-relaxed">
+              Sua chave <strong>nunca</strong> aparece no site dos clientes (<code class="text-cyan-400">index.html</code>). Quando o comprador clicar em <strong>Pagar com InfinitePay</strong>, o servidor lê essas credenciais nos bastidores e gera o checkout com <strong>PIX Taxa 0% + Cartão até 12x</strong>.
+            </p>
+          </div>
+
+          <div>
+            <label for="cfgInfiniteHandle" class="block text-xs font-semibold text-zinc-300 mb-1.5">
+              Sua InfiniteTag (sem o símbolo $) *
+            </label>
+            <div class="relative">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 font-bold text-sm">$</span>
+              <input
+                id="cfgInfiniteHandle"
+                type="text"
+                required
+                placeholder="minhaloja"
+                class="w-full pl-8 pr-4 py-3 rounded-xl bg-zinc-950 border border-zinc-800 focus:border-emerald-400 focus:outline-none text-sm text-white placeholder-zinc-500 font-mono"
+              />
+            </div>
+            <span class="text-[11px] text-zinc-500 mt-1 block">Encontre no App InfinitePay → Perfil / Receber (digite apenas o nome, sem espaços).</span>
+          </div>
+
+          <div>
+            <label for="cfgInfiniteApiKey" class="block text-xs font-semibold text-zinc-300 mb-1.5">
+              API Key do Checkout Integrado (inchk_...) *
+            </label>
+            <div class="flex gap-2">
+              <input
+                id="cfgInfiniteApiKey"
+                type="password"
+                required
+                autocomplete="off"
+                placeholder="inchk_..."
+                class="flex-1 px-4 py-3 rounded-xl bg-zinc-950 border border-zinc-800 focus:border-emerald-400 focus:outline-none text-sm text-white placeholder-zinc-500 font-mono"
+              />
+              <button
+                id="toggleApiKeyBtn"
+                type="button"
+                onclick="toggleApiKeyVisibility()"
+                class="px-4 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold shrink-0 transition-colors"
+              >
+                Mostrar
+              </button>
+            </div>
+            <span class="text-[11px] text-zinc-500 mt-1 block">No App/Web InfinitePay: Vendas → Checkout → Configurações → Habilitar Checkout Integrado → Gerar API Key.</span>
+          </div>
+
+          <div class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-zinc-800/80">
+            <span id="cfgLastUpdatedText" class="text-[11px] text-zinc-500">Nenhuma chave salva ainda.</span>
+            <button
+              id="saveInfinitePayConfigBtn"
+              type="submit"
+              class="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-zinc-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition-all active:scale-95"
+            >
+              💾 Salvar Configurações InfinitePay
+            </button>
+          </div>
+        </form>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== MODERN CALENDAR & TIME PICKER MODAL ==================== -->
+  <div id="calendarPickerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="modal-animate w-full max-w-md rounded-3xl bg-zinc-900/95 border border-white/10 shadow-2xl shadow-purple-950/40 overflow-hidden">
+      <div class="px-5 py-4 bg-gradient-to-r from-purple-950/80 via-zinc-900 to-cyan-950/70 border-b border-white/10 flex items-center justify-between gap-3">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-cyan-400 block">Agendar Evento</span>
+          <p id="calPreviewLabel" class="font-display font-extrabold text-base sm:text-lg text-white mt-0.5">Selecione uma data</p>
+        </div>
+        <button type="button" onclick="closeModernCalendar()" aria-label="Fechar calendário" class="w-8 h-8 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center text-sm transition-colors">
+          ✕
+        </button>
+      </div>
+
+      <div class="p-5 space-y-5">
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" onclick="changeCalendarMonth(-1)" aria-label="Mês anterior" class="w-9 h-9 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 flex items-center justify-center transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+            </svg>
+          </button>
+
+          <div class="flex items-center gap-2">
+            <select id="calMonthSelect" aria-label="Selecionar mês" onchange="onCalendarDropdownChange()" class="px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 focus:border-purple-500 focus:outline-none text-xs sm:text-sm font-bold text-white cursor-pointer">
+              <option value="0">Janeiro</option>
+              <option value="1">Fevereiro</option>
+              <option value="2">Março</option>
+              <option value="3">Abril</option>
+              <option value="4">Maio</option>
+              <option value="5">Junho</option>
+              <option value="6">Julho</option>
+              <option value="7">Agosto</option>
+              <option value="8">Setembro</option>
+              <option value="9">Outubro</option>
+              <option value="10">Novembro</option>
+              <option value="11">Dezembro</option>
+            </select>
+            <select id="calYearSelect" aria-label="Selecionar ano" onchange="onCalendarDropdownChange()" class="px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 focus:border-purple-500 focus:outline-none text-xs sm:text-sm font-bold text-cyan-400 cursor-pointer"></select>
+          </div>
+
+          <button type="button" onclick="changeCalendarMonth(1)" aria-label="Próximo mês" class="w-9 h-9 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 flex items-center justify-center transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-7 gap-1 text-center">
+          <span class="text-[11px] font-bold text-zinc-500 py-1">Dom</span>
+          <span class="text-[11px] font-bold text-zinc-500 py-1">Seg</span>
+          <span class="text-[11px] font-bold text-zinc-500 py-1">Ter</span>
+          <span class="text-[11px] font-bold text-zinc-500 py-1">Qua</span>
+          <span class="text-[11px] font-bold text-zinc-500 py-1">Qui</span>
+          <span class="text-[11px] font-bold text-zinc-500 py-1">Sex</span>
+          <span class="text-[11px] font-bold text-zinc-500 py-1">Sáb</span>
+        </div>
+
+        <div id="calDaysGrid" class="grid grid-cols-7 gap-1.5"></div>
+
+        <div class="p-4 rounded-2xl bg-zinc-950/90 border border-zinc-800 space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-cyan-500/15 text-cyan-400 flex items-center justify-center text-xs">🕒</span>
+              <span class="text-xs font-bold uppercase tracking-wider text-zinc-300">Horário de Início</span>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <select id="calHourSelect" aria-label="Hora" onchange="onCalendarTimeChange()" class="px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-cyan-400 focus:outline-none text-sm font-display font-bold text-white cursor-pointer"></select>
+              <span class="text-zinc-400 font-bold">:</span>
+              <select id="calMinuteSelect" aria-label="Minutos" onchange="onCalendarTimeChange()" class="px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-cyan-400 focus:outline-none text-sm font-display font-bold text-cyan-400 cursor-pointer"></select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[10px] uppercase tracking-wider text-zinc-500 mr-1">Atalhos:</span>
+            <button type="button" onclick="setQuickCalendarTime(18, 0)" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-purple-600/30 border border-zinc-800 hover:border-purple-500/40 text-[11px] font-semibold text-zinc-300 transition-colors">18:00</button>
+            <button type="button" onclick="setQuickCalendarTime(20, 0)" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-purple-600/30 border border-zinc-800 hover:border-purple-500/40 text-[11px] font-semibold text-zinc-300 transition-colors">20:00</button>
+            <button type="button" onclick="setQuickCalendarTime(21, 0)" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-purple-600/30 border border-zinc-800 hover:border-purple-500/40 text-[11px] font-semibold text-zinc-300 transition-colors">21:00</button>
+            <button type="button" onclick="setQuickCalendarTime(22, 0)" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-purple-600/30 border border-zinc-800 hover:border-purple-500/40 text-[11px] font-semibold text-zinc-300 transition-colors">22:00</button>
+            <button type="button" onclick="setQuickCalendarTime(23, 0)" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-purple-600/30 border border-zinc-800 hover:border-purple-500/40 text-[11px] font-semibold text-zinc-300 transition-colors">23:00</button>
+            <button type="button" onclick="setQuickCalendarTime(0, 0)" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-purple-600/30 border border-zinc-800 hover:border-purple-500/40 text-[11px] font-semibold text-zinc-300 transition-colors">00:00</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button type="button" onclick="setCalendarToday()" class="px-3.5 py-2.5 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 text-cyan-300 text-xs font-bold transition-colors">
+            Hoje
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeModernCalendar()" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold transition-colors">
+              Cancelar
+            </button>
+            <button type="button" onclick="confirmModernCalendar()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-500 hover:from-purple-500 hover:to-cyan-400 text-white text-xs font-extrabold shadow-lg shadow-purple-600/25 transition-all active:scale-95">
+              Confirmar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CUSTOM CONFIRMATION MODAL ==================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="modal-animate w-full max-w-sm rounded-3xl bg-zinc-900 border border-zinc-800 p-6 space-y-4 shadow-2xl">
+      <h3 id="confirmModalTitle" class="font-display font-bold text-lg text-white">Confirmar Ação</h3>
+      <p id="confirmModalMessage" class="text-xs text-zinc-400 leading-relaxed">Tem certeza que deseja continuar?</p>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold">
+          Cancelar
+        </button>
+        <button id="confirmModalActionBtn" type="button" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+  <!-- ==================== FIREBASE + OWNER ADMIN SCRIPT ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      getDoc,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBiN3scgjoU4ssyCBQLEu45YQwrvrnRFIE",
+      authDomain: "pulse-vibe-456fc.firebaseapp.com",
+      projectId: "pulse-vibe-456fc",
+      storageBucket: "pulse-vibe-456fc.firebasestorage.app",
+      messagingSenderId: "981455007244",
+      appId: "1:981455007244:web:b3ab7873196ee794b84829"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const IMAGE_PRESETS = {
+      festival: "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=1000&q=80",
+      eletronica: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=900&q=80",
+      festa: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=900&q=80",
+      show: "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&w=900&q=80"
+    };
+
+    const SEED_EVENTS = [
+      {
+        id: "evt_neon_pulse_2026",
+        title: "Neon Pulse Festival 2026",
+        category: "Festival",
+        date: "Sáb, 28 Dez • 22:00",
+        dateIso: "2026-12-28T22:00",
+        venue: "Arena Parque",
+        city: "Belém, PA",
+        badge: "1º Lote • Oficial",
+        featured: true,
+        status: "published",
+        image: IMAGE_PRESETS.festival,
+        lineup: ["KVSH", "Illusionize", "Cat Dealers", "Mochakk"],
+        description: "Uma experiência audiovisual de 12 horas com palco 360 graus, pirotecnia sincronizada e os maiores nomes da música eletrônica brasileira.",
+        tiers: [
+          { id: "pista", name: "Pista Standard — 1º Lote", desc: "Acesso à pista principal e praça de alimentação", price: 140, totalQty: 500, soldQty: 0, color: "blue" },
+          { id: "vip", name: "Área VIP Frontstage", desc: "Visão privilegiada do palco + bares exclusivos", price: 220, totalQty: 200, soldQty: 0, color: "purple" },
+          { id: "camarote", name: "Camarote Open Bar", desc: "Open bar premium + lounge elevado + entrada express", price: 340, totalQty: 100, soldQty: 0, color: "amber" }
+        ]
+      }
+    ];
+
+    const adminState = {
+      isUnlocked: false,
+      isPreviewMode: false,
+      currentUser: null,
+      firestoreOnline: false,
+      activeView: "dashboard",
+      events: [],
+      orders: [],
+      staff: [],
+      infinitePayConfig: {
+        handle: "",
+        apiKey: "",
+        updatedAtText: ""
+      },
+      editorTiers: [],
+      calendar: {
+        viewYear: new Date().getFullYear(),
+        viewMonth: new Date().getMonth(),
+        selectedYear: new Date().getFullYear(),
+        selectedMonth: new Date().getMonth(),
+        selectedDay: new Date().getDate(),
+        hour: 22,
+        minute: 0
+      },
+      pendingConfirmFn: null,
+      unsubscribers: []
+    };
+
+    function formatBRL(value) {
+      return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function censorCPF(cpf) {
+      const d = String(cpf || "").replace(/\D/g, "");
+      if (d.length !== 11) return "***.***.***-**";
+      return `***.${d.slice(3, 6)}.${d.slice(6, 9)}-**`;
+    }
+
+    async function sha256Hex(value) {
+      const data = new TextEncoder().encode(String(value));
+      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(hashBuffer))
+        .map(b => b.toString(16).padStart(2, "0"))
+        .join("");
+    }
+
+    async function generateAntiFraudToken(ticketId, eventId) {
+      const digest = await sha256Hex(`PV1:${ticketId}:${eventId}:${Date.now()}`);
+      return `PV1.${ticketId}.${digest.slice(0, 24).toUpperCase()}`;
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      if (!container) return;
+      const toast = document.createElement("div");
+      const colors = {
+        success: "bg-emerald-950/95 border-emerald-500/40 text-emerald-200",
+        error: "bg-red-950/95 border-red-500/40 text-red-200",
+        warning: "bg-amber-950/95 border-amber-500/40 text-amber-200",
+        info: "bg-zinc-900/95 border-purple-500/40 text-white"
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border backdrop-blur-md shadow-xl text-xs sm:text-sm font-medium transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.remove("translate-y-2", "opacity-0"));
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    function formatDateTimePTBR(isoValue) {
+      if (!isoValue) return "";
+      const parsed = new Date(isoValue);
+      if (isNaN(parsed.getTime())) return isoValue;
+      const days = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+      const months = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+      const dayName = days[parsed.getDay()];
+      const dayNum = String(parsed.getDate()).padStart(2, "0");
+      const monthName = months[parsed.getMonth()];
+      const hours = String(parsed.getHours()).padStart(2, "0");
+      const mins = String(parsed.getMinutes()).padStart(2, "0");
+      return `${dayName}, ${dayNum} ${monthName} • ${hours}:${mins}`;
+    }
+
+    /* ==================== MODERN CALENDAR ==================== */
+    function buildCalendarIsoString() {
+      const c = adminState.calendar;
+      const y = String(c.selectedYear).padStart(4, "0");
+      const m = String(c.selectedMonth + 1).padStart(2, "0");
+      const d = String(c.selectedDay).padStart(2, "0");
+      const hh = String(c.hour).padStart(2, "0");
+      const mm = String(c.minute).padStart(2, "0");
+      return `${y}-${m}-${d}T${hh}:${mm}`;
+    }
+
+    function initCalendarSelectOptions() {
+      const yearSelect = document.getElementById("calYearSelect");
+      const hourSelect = document.getElementById("calHourSelect");
+      const minSelect = document.getElementById("calMinuteSelect");
+      const currentYear = new Date().getFullYear();
+
+      if (yearSelect && yearSelect.options.length === 0) {
+        for (let y = currentYear - 1; y <= currentYear + 5; y++) {
+          const opt = document.createElement("option");
+          opt.value = String(y);
+          opt.textContent = String(y);
+          yearSelect.appendChild(opt);
+        }
+      }
+
+      if (hourSelect && hourSelect.options.length === 0) {
+        for (let h = 0; h < 24; h++) {
+          const opt = document.createElement("option");
+          opt.value = String(h);
+          opt.textContent = String(h).padStart(2, "0");
+          hourSelect.appendChild(opt);
+        }
+      }
+
+      if (minSelect && minSelect.options.length === 0) {
+        for (let m = 0; m < 60; m += 5) {
+          const opt = document.createElement("option");
+          opt.value = String(m);
+          opt.textContent = String(m).padStart(2, "0");
+          minSelect.appendChild(opt);
+        }
+      }
+    }
+
+    function syncDateTriggerUI(isoValue, fallbackText = "") {
+      const triggerText = document.getElementById("evDateTriggerText");
+      const hintEl = document.getElementById("evDateFormattedHint");
+      const formatted = formatDateTimePTBR(isoValue);
+
+      if (triggerText) {
+        if (formatted) {
+          triggerText.textContent = formatted;
+          triggerText.className = "text-white font-semibold truncate";
+        } else {
+          triggerText.textContent = "Selecionar data e horário...";
+          triggerText.className = "text-zinc-500 truncate";
+        }
+      }
+
+      if (hintEl) {
+        if (formatted) {
+          hintEl.textContent = `Exibição na loja: ${formatted}`;
+        } else if (fallbackText) {
+          hintEl.textContent = `Data anterior: ${fallbackText} (clique para escolher no calendário)`;
+        } else {
+          hintEl.textContent = "Clique para abrir o calendário";
+        }
+      }
+    }
+
+    function openModernCalendar() {
+      initCalendarSelectOptions();
+      const existingIso = document.getElementById("evDate").value.trim();
+      const baseDate = existingIso && !isNaN(new Date(existingIso).getTime())
+        ? new Date(existingIso)
+        : new Date();
+
+      adminState.calendar = {
+        viewYear: baseDate.getFullYear(),
+        viewMonth: baseDate.getMonth(),
+        selectedYear: baseDate.getFullYear(),
+        selectedMonth: baseDate.getMonth(),
+        selectedDay: baseDate.getDate(),
+        hour: existingIso ? baseDate.getHours() : 22,
+        minute: existingIso ? Math.floor(baseDate.getMinutes() / 5) * 5 : 0
+      };
+
+      renderModernCalendar();
+      const modal = document.getElementById("calendarPickerModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeModernCalendar() {
+      const modal = document.getElementById("calendarPickerModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function renderModernCalendar() {
+      const c = adminState.calendar;
+      const monthSelect = document.getElementById("calMonthSelect");
+      const yearSelect = document.getElementById("calYearSelect");
+      const hourSelect = document.getElementById("calHourSelect");
+      const minSelect = document.getElementById("calMinuteSelect");
+      const grid = document.getElementById("calDaysGrid");
+      const preview = document.getElementById("calPreviewLabel");
+
+      if (monthSelect) monthSelect.value = String(c.viewMonth);
+      if (yearSelect) yearSelect.value = String(c.viewYear);
+      if (hourSelect) hourSelect.value = String(c.hour);
+      if (minSelect) minSelect.value = String(c.minute);
+
+      const isoPreview = buildCalendarIsoString();
+      if (preview) {
+        preview.textContent = `${formatDateTimePTBR(isoPreview)} (${c.selectedYear})`;
+      }
+
+      const firstWeekday = new Date(c.viewYear, c.viewMonth, 1).getDay();
+      const daysInMonth = new Date(c.viewYear, c.viewMonth + 1, 0).getDate();
+      const today = new Date();
+      const isTodayMonth = today.getFullYear() === c.viewYear && today.getMonth() === c.viewMonth;
+
+      let cellsHtml = "";
+      for (let i = 0; i < firstWeekday; i++) {
+        cellsHtml += `<div class="h-10"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const isSelected =
+          c.selectedYear === c.viewYear &&
+          c.selectedMonth === c.viewMonth &&
+          c.selectedDay === day;
+        const isToday = isTodayMonth && today.getDate() === day;
+
+        const cls = isSelected
+          ? "cal-day-btn h-10 rounded-xl bg-gradient-to-tr from-purple-600 to-cyan-500 text-white font-extrabold text-sm shadow-lg shadow-purple-600/35"
+          : isToday
+          ? "cal-day-btn h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/50 text-cyan-300 font-bold text-sm hover:bg-cyan-500/25"
+          : "cal-day-btn h-10 rounded-xl bg-zinc-950/70 hover:bg-zinc-800 border border-zinc-800/70 text-zinc-200 font-medium text-sm";
+
+        cellsHtml += `
+          <button type="button" onclick="selectCalendarDay(${day})" class="${cls}">
+            ${day}
+          </button>
+        `;
+      }
+
+      grid.innerHTML = cellsHtml;
+    }
+
+    function changeCalendarMonth(delta) {
+      const next = new Date(adminState.calendar.viewYear, adminState.calendar.viewMonth + delta, 1);
+      adminState.calendar.viewYear = next.getFullYear();
+      adminState.calendar.viewMonth = next.getMonth();
+      renderModernCalendar();
+    }
+
+    function onCalendarDropdownChange() {
+      adminState.calendar.viewMonth = parseInt(document.getElementById("calMonthSelect").value, 10);
+      adminState.calendar.viewYear = parseInt(document.getElementById("calYearSelect").value, 10);
+      renderModernCalendar();
+    }
+
+    function selectCalendarDay(day) {
+      adminState.calendar.selectedYear = adminState.calendar.viewYear;
+      adminState.calendar.selectedMonth = adminState.calendar.viewMonth;
+      adminState.calendar.selectedDay = day;
+      renderModernCalendar();
+    }
+
+    function onCalendarTimeChange() {
+      adminState.calendar.hour = parseInt(document.getElementById("calHourSelect").value, 10);
+      adminState.calendar.minute = parseInt(document.getElementById("calMinuteSelect").value, 10);
+      renderModernCalendar();
+    }
+
+    function setQuickCalendarTime(hour, minute) {
+      adminState.calendar.hour = hour;
+      adminState.calendar.minute = minute;
+      renderModernCalendar();
+    }
+
+    function setCalendarToday() {
+      const now = new Date();
+      adminState.calendar.viewYear = now.getFullYear();
+      adminState.calendar.viewMonth = now.getMonth();
+      adminState.calendar.selectedYear = now.getFullYear();
+      adminState.calendar.selectedMonth = now.getMonth();
+      adminState.calendar.selectedDay = now.getDate();
+      renderModernCalendar();
+    }
+
+    function confirmModernCalendar() {
+      const isoValue = buildCalendarIsoString();
+      document.getElementById("evDate").value = isoValue;
+      syncDateTriggerUI(isoValue);
+      updateLivePreview();
+      closeModernCalendar();
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById("confirmModalTitle").textContent = title;
+      document.getElementById("confirmModalMessage").textContent = message;
+      adminState.pendingConfirmFn = onConfirm;
+      const modal = document.getElementById("confirmModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeConfirmModal() {
+      adminState.pendingConfirmFn = null;
+      const modal = document.getElementById("confirmModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function updateDbStatusUI(online, label) {
+      adminState.firestoreOnline = online;
+      const dot = document.getElementById("dbDotDesktop");
+      const txtD = document.getElementById("dbStatusDesktop");
+      const txtM = document.getElementById("dbStatusMobile");
+      if (dot) dot.className = online ? "w-2 h-2 rounded-full bg-emerald-400" : "w-2 h-2 rounded-full bg-amber-400";
+      if (txtD) txtD.textContent = label;
+      if (txtM) {
+        txtM.textContent = label;
+        txtM.className = online ? "text-[11px] text-emerald-400 font-medium" : "text-[11px] text-amber-400 font-medium";
+      }
+    }
+
+    /* ==================== AUTH & FIRESTORE SYNC ==================== */
+    function unlockAdminShell(isPreview = false) {
+      adminState.isUnlocked = true;
+      adminState.isPreviewMode = isPreview;
+      document.getElementById("loginGate").classList.add("hidden");
+      document.getElementById("adminShell").classList.remove("hidden");
+
+      const emailEl = document.getElementById("ownerEmailDisplay");
+      emailEl.textContent = isPreview
+        ? "Modo Preview (Sem Auth)"
+        : (adminState.currentUser?.email || "Organizador");
+
+      startRealtimeSubscriptions();
+      resetEditorFields();
+      navigateTo("dashboard");
+    }
+
+    function stopSubscriptions() {
+      adminState.unsubscribers.forEach(unsub => {
+        try { unsub(); } catch (e) { /* ignore */ }
+      });
+      adminState.unsubscribers = [];
+    }
+
+    function startRealtimeSubscriptions() {
+      stopSubscriptions();
+
+      try {
+        const unsubEvents = onSnapshot(
+          collection(db, "events"),
+          (snap) => {
+            updateDbStatusUI(true, "Firestore Online");
+            const list = [];
+            snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+            list.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
+            adminState.events = list;
+            renderAllViews();
+          },
+          (err) => {
+            console.warn("Events snapshot fallback:", err.code);
+            updateDbStatusUI(false, "Modo Local / Preview");
+            renderAllViews();
+          }
+        );
+        adminState.unsubscribers.push(unsubEvents);
+      } catch (e) {
+        updateDbStatusUI(false, "Modo Local / Preview");
+      }
+
+      if (!adminState.isPreviewMode && adminState.currentUser) {
+        try {
+          const unsubOrders = onSnapshot(
+            collection(db, "orders"),
+            (snap) => {
+              const list = [];
+              snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+              list.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+              adminState.orders = list;
+              renderOrdersView();
+              renderDashboard();
+            },
+            (err) => console.warn("Orders listener:", err.code)
+          );
+          adminState.unsubscribers.push(unsubOrders);
+
+          const unsubStaff = onSnapshot(
+            collection(db, "staff_users"),
+            (snap) => {
+              const list = [];
+              snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+              adminState.staff = list;
+              renderStaffView();
+              renderDashboard();
+            },
+            (err) => console.warn("Staff listener:", err.code)
+          );
+          adminState.unsubscribers.push(unsubStaff);
+
+          const unsubSettings = onSnapshot(
+            doc(db, "private_settings", "infinitepay"),
+            (snap) => {
+              if (snap.exists()) {
+                const data = snap.data();
+                adminState.infinitePayConfig = {
+                  handle: data.handle || "",
+                  apiKey: data.apiKey || "",
+                  updatedAtText: data.updatedAt?.toDate?.()?.toLocaleString("pt-BR") || "Salvo no Firestore"
+                };
+              } else {
+                adminState.infinitePayConfig = { handle: "", apiKey: "", updatedAtText: "" };
+              }
+              renderSettingsView();
+            },
+            (err) => console.warn("Settings listener:", err.code)
+          );
+          adminState.unsubscribers.push(unsubSettings);
+        } catch (e) { /* ignore */ }
+      }
+    }
+
+    async function logoutOwner() {
+      stopSubscriptions();
+      try { await signOut(auth); } catch (e) { /* ignore */ }
+      adminState.isUnlocked = false;
+      adminState.isPreviewMode = false;
+      adminState.currentUser = null;
+      document.getElementById("adminShell").classList.add("hidden");
+      document.getElementById("loginGate").classList.remove("hidden");
+      showToast("Sessão do painel encerrada.", "info");
+    }
+
+    function navigateTo(viewName) {
+      adminState.activeView = viewName;
+
+      document.querySelectorAll(".admin-view").forEach(sec => {
+        sec.classList.toggle("hidden", sec.id !== `view-${viewName}`);
+      });
+
+      document.querySelectorAll(".nav-item").forEach(btn => {
+        const active = btn.dataset.nav === viewName;
+        btn.className = active
+          ? "nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold bg-gradient-to-r from-purple-600/25 to-cyan-500/15 border border-purple-500/40 text-white transition-all"
+          : "nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent transition-all";
+      });
+
+      document.querySelectorAll(".nav-item-mobile").forEach(btn => {
+        const active = btn.dataset.nav === viewName;
+        btn.className = active
+          ? "nav-item-mobile px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-zinc-950 shrink-0"
+          : "nav-item-mobile px-3.5 py-2 rounded-xl text-xs font-semibold bg-zinc-900 text-zinc-400 border border-zinc-800 shrink-0";
+      });
+
+      renderAllViews();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderAllViews() {
+      document.getElementById("navEventsCount").textContent = adminState.events.length;
+      renderDashboard();
+      renderEventsManagementList();
+      renderOrdersView();
+      renderStaffView();
+      renderSettingsView();
+    }
+
+    /* ==================== DASHBOARD ==================== */
+    function renderDashboard() {
+      let totalSold = 0;
+      let totalCap = 0;
+      let estimatedRevenue = 0;
+
+      adminState.events.forEach(ev => {
+        (ev.tiers || []).forEach(t => {
+          const sold = Number(t.soldQty || 0);
+          const cap = Number(t.totalQty || 0);
+          totalSold += sold;
+          totalCap += cap;
+          estimatedRevenue += sold * Number(t.price || 0);
+        });
+      });
+
+      const paidOrdersTotal = adminState.orders
+        .filter(o => o.status === "paid")
+        .reduce((sum, o) => sum + ((o.totalCents || 0) / 100), 0);
+
+      document.getElementById("kpiEvents").textContent = adminState.events.length;
+      document.getElementById("kpiSold").textContent = totalSold;
+      document.getElementById("kpiCapacity").textContent = `de ${totalCap} ingressos cadastrados`;
+      document.getElementById("kpiRevenue").textContent = formatBRL(paidOrdersTotal > 0 ? paidOrdersTotal : estimatedRevenue);
+      document.getElementById("kpiStaff").textContent = adminState.staff.filter(s => s.active).length;
+
+      const listEl = document.getElementById("dashboardOccupancyList");
+      if (adminState.events.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-zinc-500 text-center py-6">Nenhum evento cadastrado ainda. Clique em "+ Adicionar Novo Evento" para começar.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = adminState.events.map(ev => {
+        const cap = (ev.tiers || []).reduce((s, t) => s + Number(t.totalQty || 0), 0);
+        const sold = (ev.tiers || []).reduce((s, t) => s + Number(t.soldQty || 0), 0);
+        const pct = cap > 0 ? Math.min(100, Math.round((sold / cap) * 100)) : 0;
+
+        return `
+          <div class="p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="font-bold text-white text-sm">${escapeHtml(ev.title)} ${ev.featured ? '<span class="ml-1.5 text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">Destaque</span>' : ''}</h4>
+                <p class="text-xs text-zinc-400">${escapeHtml(ev.date)} • ${escapeHtml(ev.venue)} (${escapeHtml(ev.city)})</p>
+              </div>
+              <div class="text-right">
+                <span class="font-display font-bold text-cyan-400 text-sm">${sold} / ${cap}</span>
+                <span class="text-[11px] text-zinc-500 block">${pct}% vendido</span>
+              </div>
+            </div>
+            <div class="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
+              <div class="h-full rounded-full bg-gradient-to-r from-purple-500 to-cyan-400 transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    /* ==================== EVENT EDITOR ==================== */
+    function resetEditorFields() {
+      document.getElementById("evEditId").value = "";
+      document.getElementById("editorEyebrow").textContent = "Publicação Instantânea";
+      document.getElementById("editorHeading").textContent = "Cadastrar Novo Evento";
+      document.getElementById("sidebarEditorLabel").textContent = "Adicionar Evento";
+      document.getElementById("saveEventBtn").textContent = "🚀 Publicar Evento Agora";
+      document.getElementById("cancelEditBtn").classList.add("hidden");
+
+      document.getElementById("evTitle").value = "";
+      document.getElementById("evCategory").value = "Festa";
+      document.getElementById("evCity").value = "";
+      document.getElementById("evBadge").value = "1º Lote";
+      document.getElementById("evDate").value = "";
+      syncDateTriggerUI("");
+      document.getElementById("evVenue").value = "";
+      document.getElementById("evLineup").value = "";
+      document.getElementById("evDescription").value = "";
+      document.getElementById("evImage").value = IMAGE_PRESETS.festa;
+      document.getElementById("evFeatured").checked = false;
+
+      adminState.editorTiers = [
+        { id: "pista", name: "Pista Standard — 1º Lote", desc: "Acesso à pista principal", price: 60, totalQty: 300, soldQty: 0, color: "blue" },
+        { id: "vip", name: "Área VIP Frontstage", desc: "Frente do palco + bares exclusivos", price: 120, totalQty: 150, soldQty: 0, color: "purple" },
+        { id: "camarote", name: "Camarote Open Bar", desc: "Open bar premium + entrada express", price: 220, totalQty: 80, soldQty: 0, color: "amber" }
+      ];
+
+      renderTiersBuilder();
+      updateLivePreview();
+    }
+
+    function startNewEventEditor() {
+      resetEditorFields();
+      if (adminState.activeView !== "editor") navigateTo("editor");
+    }
+
+    function editExistingEvent(eventId) {
+      const ev = adminState.events.find(e => e.id === eventId);
+      if (!ev) return;
+
+      document.getElementById("evEditId").value = ev.id;
+      document.getElementById("editorEyebrow").textContent = `Editando ID: ${ev.id}`;
+      document.getElementById("editorHeading").textContent = `Editar: ${ev.title}`;
+      document.getElementById("sidebarEditorLabel").textContent = "Editando Evento";
+      document.getElementById("saveEventBtn").textContent = "💾 Salvar Alterações";
+      document.getElementById("cancelEditBtn").classList.remove("hidden");
+
+      document.getElementById("evTitle").value = ev.title || "";
+      document.getElementById("evCategory").value = ev.category || "Festa";
+      document.getElementById("evCity").value = ev.city || "";
+      document.getElementById("evBadge").value = ev.badge || "";
+      document.getElementById("evDate").value = ev.dateIso || "";
+      syncDateTriggerUI(ev.dateIso || "", ev.date || "");
+      document.getElementById("evVenue").value = ev.venue || "";
+      document.getElementById("evLineup").value = (ev.lineup || []).join(", ");
+      document.getElementById("evDescription").value = ev.description || "";
+      document.getElementById("evImage").value = ev.image || IMAGE_PRESETS.festa;
+      document.getElementById("evFeatured").checked = Boolean(ev.featured);
+
+      adminState.editorTiers = (ev.tiers || []).map(t => ({ ...t }));
+      if (adminState.editorTiers.length === 0) {
+        adminState.editorTiers.push({ id: "pista", name: "Pista", desc: "Acesso geral", price: 50, totalQty: 200, soldQty: 0, color: "blue" });
+      }
+
+      renderTiersBuilder();
+      updateLivePreview();
+      navigateTo("editor");
+    }
+
+    function renderTiersBuilder() {
+      const container = document.getElementById("tiersBuilderList");
+      container.innerHTML = adminState.editorTiers.map((tier, idx) => `
+        <div class="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-zinc-300">Setor #${idx + 1} ${tier.soldQty > 0 ? `<span class="text-emerald-400 font-normal">(${tier.soldQty} já vendidos)</span>` : ''}</span>
+            ${adminState.editorTiers.length > 1 ? `
+              <button type="button" onclick="removeTierRow(${idx})" class="text-xs text-red-400 hover:text-red-300 font-semibold">Remover</button>
+            ` : ''}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <input type="text" value="${escapeHtml(tier.name)}" oninput="updateTierField(${idx}, 'name', this.value)" placeholder="Nome do Setor/Lote *" required class="sm:col-span-5 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+            <input type="number" min="1" step="0.01" value="${tier.price}" oninput="updateTierField(${idx}, 'price', Number(this.value))" placeholder="Preço (R$)" required class="sm:col-span-2 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+            <input type="number" min="1" value="${tier.totalQty}" oninput="updateTierField(${idx}, 'totalQty', Number(this.value))" placeholder="Qtd Total" required class="sm:col-span-2 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+            <select onchange="updateTierField(${idx}, 'color', this.value)" class="sm:col-span-3 px-2.5 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-200">
+              <option value="blue" ${tier.color === "blue" ? "selected" : ""}>Pulseira Azul</option>
+              <option value="purple" ${tier.color === "purple" ? "selected" : ""}>Pulseira Roxa</option>
+              <option value="amber" ${tier.color === "amber" ? "selected" : ""}>Pulseira Dourada</option>
+            </select>
+          </div>
+          <input type="text" value="${escapeHtml(tier.desc || "")}" oninput="updateTierField(${idx}, 'desc', this.value)" placeholder="Benefícios do setor (Ex: Visão frente palco + bar exclusivo)" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-300 focus:border-cyan-400 focus:outline-none" />
+        </div>
+      `).join("");
+    }
+
+    function addTierRow() {
+      const n = adminState.editorTiers.length + 1;
+      adminState.editorTiers.push({
+        id: `setor_${Date.now()}_${n}`,
+        name: `Novo Setor ${n}`,
+        desc: "Acesso exclusivo ao setor",
+        price: 100,
+        totalQty: 100,
+        soldQty: 0,
+        color: "purple"
+      });
+      renderTiersBuilder();
+      updateLivePreview();
+    }
+
+    function removeTierRow(idx) {
+      if (adminState.editorTiers.length <= 1) return;
+      adminState.editorTiers.splice(idx, 1);
+      renderTiersBuilder();
+      updateLivePreview();
+    }
+
+    function updateTierField(idx, field, val) {
+      if (!adminState.editorTiers[idx]) return;
+      adminState.editorTiers[idx][field] = val;
+      updateLivePreview();
+    }
+
+    function applyImagePreset(key) {
+      document.getElementById("evImage").value = IMAGE_PRESETS[key] || IMAGE_PRESETS.festa;
+      updateLivePreview();
+    }
+
+    function updateLivePreview() {
+      const title = document.getElementById("evTitle").value.trim() || "Nome da sua Festa ou Show";
+      const category = document.getElementById("evCategory").value || "Festa";
+      const city = document.getElementById("evCity").value.trim() || "Cidade, UF";
+      const badge = document.getElementById("evBadge").value.trim();
+      const rawDateIso = document.getElementById("evDate").value.trim();
+      const formattedDate = formatDateTimePTBR(rawDateIso);
+      const date = formattedDate || "Data • Horário";
+      const venue = document.getElementById("evVenue").value.trim() || "Local do Evento";
+      const image = document.getElementById("evImage").value.trim() || IMAGE_PRESETS.festa;
+      const lineup = document.getElementById("evLineup").value.split(",").map(s => s.trim()).filter(Boolean);
+
+      const minPrice = adminState.editorTiers.length > 0
+        ? Math.min(...adminState.editorTiers.map(t => Number(t.price || 0)))
+        : 0;
+      const totalStock = adminState.editorTiers.reduce((s, t) => s + Math.max(0, Number(t.totalQty || 0) - Number(t.soldQty || 0)), 0);
+
+      document.getElementById("liveEventPreviewCard").innerHTML = `
+        <div class="relative h-48 bg-zinc-900 overflow-hidden">
+          <img
+            src="${escapeHtml(image)}"
+            onerror="this.onerror=null;this.src='https://placehold.co/800x500/18181f/a855f7?text=Capa+do+Evento';"
+            alt="Prévia"
+            class="w-full h-full object-cover"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-[#121217] via-transparent to-black/30"></div>
+          <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+            <span class="px-2.5 py-1 rounded-full bg-black/70 text-white text-[11px] font-semibold">${escapeHtml(category)}</span>
+            ${badge ? `<span class="px-2.5 py-1 rounded-full bg-purple-600 text-white text-[11px] font-bold">${escapeHtml(badge)}</span>` : ''}
+          </div>
+          <div class="absolute bottom-3 left-3">
+            <span class="px-2.5 py-1 rounded-lg bg-black/70 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold">
+              Disponíveis: ${totalStock} un.
+            </span>
+          </div>
+        </div>
+        <div class="p-5 space-y-3">
+          <p class="text-xs font-semibold text-cyan-400">${escapeHtml(date)}</p>
+          <h4 class="font-display text-lg font-bold text-white line-clamp-1">${escapeHtml(title)}</h4>
+          <p class="text-xs text-zinc-400 truncate">${escapeHtml(venue)} • ${escapeHtml(city)}</p>
+          <div class="flex flex-wrap gap-1.5">
+            ${(lineup.length ? lineup.slice(0, 3) : ["Atração Principal"]).map(a => `
+              <span class="px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300 text-[11px]">${escapeHtml(a)}</span>
+            `).join("")}
+          </div>
+          <div class="pt-3 border-t border-white/5 flex items-center justify-between">
+            <div>
+              <span class="text-[10px] text-zinc-500 block">A partir de</span>
+              <span class="font-display font-extrabold text-white text-base">${formatBRL(minPrice)}</span>
+            </div>
+            <span class="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-500 text-white text-xs font-bold">Comprar</span>
+          </div>
+        </div>
+      `;
+    }
+
+    async function handleSaveEventSubmit(e) {
+      e.preventDefault();
+
+      const editId = document.getElementById("evEditId").value.trim();
+      const eventId = editId || `evt_${Date.now()}`;
+      const lineupRaw = document.getElementById("evLineup").value.trim();
+      const dateIso = document.getElementById("evDate").value.trim();
+      const cityValue = document.getElementById("evCity").value.trim();
+
+      if (!dateIso) {
+        showToast("Selecione a data e o horário do evento no calendário.", "warning");
+        openModernCalendar();
+        return;
+      }
+
+      if (!cityValue) {
+        showToast("Digite a cidade do evento (ex: Belém, PA).", "warning");
+        document.getElementById("evCity").focus();
+        return;
+      }
+
+      const eventPayload = {
+        title: document.getElementById("evTitle").value.trim(),
+        category: document.getElementById("evCategory").value,
+        city: cityValue,
+        badge: document.getElementById("evBadge").value.trim(),
+        date: formatDateTimePTBR(dateIso) || dateIso,
+        dateIso,
+        venue: document.getElementById("evVenue").value.trim(),
+        lineup: lineupRaw ? lineupRaw.split(",").map(s => s.trim()).filter(Boolean) : ["Atrações Confirmadas"],
+        description: document.getElementById("evDescription").value.trim(),
+        image: document.getElementById("evImage").value.trim() || IMAGE_PRESETS.festa,
+        featured: document.getElementById("evFeatured").checked,
+        status: "published",
+        tiers: adminState.editorTiers.map((t, i) => ({
+          id: t.id || `tier_${i + 1}`,
+          name: (t.name || "").trim() || `Setor ${i + 1}`,
+          desc: (t.desc || "").trim(),
+          price: Math.max(1, Number(t.price || 1)),
+          totalQty: Math.max(1, Number(t.totalQty || 1)),
+          soldQty: Number(t.soldQty || 0),
+          color: t.color || "purple"
+        }))
+      };
+
+      const btn = document.getElementById("saveEventBtn");
+      btn.disabled = true;
+      btn.textContent = "Salvando...";
+
+      try {
+        if (adminState.firestoreOnline && !adminState.isPreviewMode) {
+          await setDoc(doc(db, "events", eventId), {
+            ...eventPayload,
+            updatedAt: serverTimestamp(),
+            ...(editId ? {} : { createdAt: serverTimestamp() })
+          }, { merge: true });
+          showToast(editId ? "✅ Evento atualizado no Firestore!" : "🚀 Evento publicado ao vivo na loja!", "success");
+        } else {
+          const idx = adminState.events.findIndex(item => item.id === eventId);
+          if (idx !== -1) {
+            adminState.events[idx] = { id: eventId, ...eventPayload };
+          } else {
+            adminState.events.unshift({ id: eventId, ...eventPayload });
+          }
+          showToast(editId ? "Evento atualizado (Modo Preview)." : "Evento criado em Modo Preview!", "success");
+        }
+
+        resetEditorFields();
+        navigateTo("events");
+      } catch (err) {
+        console.error("Save event error:", err);
+        const msg = err.code === "permission-denied"
+          ? `Permissão negada! Libere o e-mail ${adminState.currentUser?.email || "do dono"} nas Regras do Firestore.`
+          : `Erro ao salvar: ${err.code || err.message}`;
+        showToast(msg, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = editId ? "💾 Salvar Alterações" : "🚀 Publicar Evento Agora";
+      }
+    }
+
+    /* ==================== EVENTS LIST ==================== */
+    function renderEventsManagementList() {
+      const container = document.getElementById("adminEventsList");
+      const search = (document.getElementById("adminEventSearch")?.value || "").trim().toLowerCase();
+
+      const filtered = adminState.events.filter(ev =>
+        !search ||
+        (ev.title || "").toLowerCase().includes(search) ||
+        (ev.city || "").toLowerCase().includes(search) ||
+        (ev.venue || "").toLowerCase().includes(search)
+      );
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="md:col-span-2 text-center py-12 glass-panel rounded-3xl space-y-2">
+            <p class="text-sm font-bold text-white">Nenhum evento encontrado</p>
+            <p class="text-xs text-zinc-400">Clique em "+ Novo" para cadastrar sua primeira festa ou show.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(ev => {
+        const cap = (ev.tiers || []).reduce((s, t) => s + Number(t.totalQty || 0), 0);
+        const sold = (ev.tiers || []).reduce((s, t) => s + Number(t.soldQty || 0), 0);
+        const minPrice = ev.tiers?.length ? Math.min(...ev.tiers.map(t => Number(t.price || 0))) : 0;
+
+        return `
+          <article class="glass-panel rounded-3xl overflow-hidden flex flex-col justify-between">
+            <div class="flex gap-4 p-4">
+              <img
+                src="${escapeHtml(ev.image)}"
+                onerror="this.onerror=null;this.src='https://placehold.co/300x300/18181f/a855f7?text=Evento';"
+                alt="${escapeHtml(ev.title)}"
+                class="w-24 h-24 rounded-2xl object-cover shrink-0 bg-zinc-900"
+              />
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 text-[10px] font-bold">${escapeHtml(ev.category || "Evento")}</span>
+                  ${ev.featured ? `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">★ Destaque</span>` : ''}
+                </div>
+                <h3 class="font-display font-bold text-white text-base truncate">${escapeHtml(ev.title)}</h3>
+                <p class="text-xs text-cyan-400">${escapeHtml(ev.date)}</p>
+                <p class="text-xs text-zinc-400 truncate">${escapeHtml(ev.venue)} • ${escapeHtml(ev.city)}</p>
+              </div>
+            </div>
+
+            <div class="px-4 pb-4 pt-3 border-t border-white/5 flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs text-zinc-400">
+                <strong class="text-white">${formatBRL(minPrice)}+</strong> • ${sold}/${cap} vendidos
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="editExistingEvent('${escapeHtml(ev.id)}')" class="px-3.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold">
+                  Editar
+                </button>
+                <button type="button" onclick="requestDeleteEvent('${escapeHtml(ev.id)}')" class="px-3.5 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 text-xs font-bold">
+                  Excluir
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function requestDeleteEvent(eventId) {
+      const target = adminState.events.find(e => e.id === eventId);
+      const title = target?.title || "este evento";
+      openConfirmModal(
+        "Excluir Evento?",
+        `Tem certeza que deseja remover "${title}" da vitrine dos clientes?`,
+        async () => {
+          closeConfirmModal();
+          try {
+            if (adminState.firestoreOnline && !adminState.isPreviewMode) {
+              await deleteDoc(doc(db, "events", eventId));
+              showToast("Evento excluído do Firestore.", "info");
+            } else {
+              adminState.events = adminState.events.filter(e => e.id !== eventId);
+              renderAllViews();
+              showToast("Evento excluído (Preview).", "info");
+            }
+          } catch (err) {
+            console.error("Delete event error:", err);
+            const msg = err.code === "permission-denied"
+              ? `Permissão negada! Libere ${adminState.currentUser?.email || "seu e-mail"} nas Regras do Firestore.`
+              : `Erro ao excluir: ${err.code || err.message}`;
+            showToast(msg, "error");
+          }
+        }
+      );
+    }
+
+    async function seedInitialEvents() {
+      if (adminState.isPreviewMode) {
+        showToast("Faça login com seu e-mail de Admin do Firebase para gravar no banco real.", "warning");
+        return;
+      }
+      try {
+        for (const ev of SEED_EVENTS) {
+          const { id, ...data } = ev;
+          await setDoc(doc(db, "events", id), { ...data, createdAt: serverTimestamp() }, { merge: true });
+        }
+        showToast("☁️ 1 evento de exemplo salvo no Firestore!", "success");
+      } catch (err) {
+        const msg = err.code === "permission-denied"
+          ? `Permissão negada! Libere ${adminState.currentUser?.email || "seu e-mail"} nas Regras do Firestore.`
+          : `Erro ao enviar evento: ${err.code || err.message}`;
+        showToast(msg, "error");
+      }
+    }
+
+    /* ==================== ORDERS & STAFF ==================== */
+    function renderOrdersView() {
+      const container = document.getElementById("ordersListContainer");
+      const statusFilter = document.getElementById("orderStatusFilter")?.value || "all";
+
+      const list = adminState.orders.filter(o => statusFilter === "all" || o.status === statusFilter);
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="glass-panel rounded-3xl p-10 text-center space-y-2">
+            <div class="text-3xl">💳</div>
+            <h4 class="font-display font-bold text-white text-base">Nenhum pedido encontrado</h4>
+            <p class="text-xs text-zinc-400 max-w-md mx-auto">
+              Assim que seus clientes comprarem pela vitrine (<code class="text-cyan-400">index.html</code>) via InfinitePay, os pedidos pagos, pendentes ou estornados aparecerão aqui em tempo real.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      const badges = {
+        paid: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
+        pending: "bg-amber-500/20 text-amber-300 border-amber-500/30",
+        refunded: "bg-red-500/20 text-red-300 border-red-500/30",
+        canceled: "bg-red-500/20 text-red-300 border-red-500/30",
+        payment_failed: "bg-red-500/20 text-red-300 border-red-500/30",
+        expired: "bg-zinc-700/40 text-zinc-400 border-zinc-700"
+      };
+
+      container.innerHTML = list.map(o => {
+        const isCard = o.paymentMethod === "credit_card";
+        const isPix = o.paymentMethod === "pix";
+        const methodBadge = isCard
+          ? `<span class="px-2 py-0.5 rounded bg-purple-500/20 border border-purple-500/30 text-purple-300 text-[10px] font-bold">💳 CARTÃO ${Number(o.installments || 1)}x</span>`
+          : isPix
+          ? `<span class="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 text-[10px] font-bold">⚡ PIX 0%</span>`
+          : "";
+        const netCents = Number(o.totalCents || 0);
+        const paidCents = Number(o.paidAmountCents || netCents);
+        const hasPassedFee = o.status === "paid" && paidCents > netCents;
+        const phoneDigits = String(o.buyerPhone || "").replace(/\D/g, "");
+        const whatsMsg = encodeURIComponent(
+          `Olá ${o.buyerName || ""}! Seu pagamento do pedido #${o.orderNsu || o.id} (${o.quantity}x ${o.tierName} - ${o.eventTitle}) foi confirmado! Acesse "Meus Ingressos" no site com seu e-mail ${o.buyerEmail} para abrir seu QR Code oficial.`
+        );
+
+        return `
+          <div class="glass-panel rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-mono text-xs text-cyan-400 font-bold">#${escapeHtml(o.orderNsu || o.id)}</span>
+                <span class="px-2 py-0.5 rounded border text-[10px] font-bold uppercase ${badges[o.status] || badges.pending}">${escapeHtml(o.status)}</span>
+                ${methodBadge}
+              </div>
+              <h4 class="font-bold text-white text-sm">${escapeHtml(o.buyerName)} <span class="text-zinc-500 font-normal">(${escapeHtml(o.buyerEmail)})</span></h4>
+              <p class="text-xs text-zinc-400">${o.quantity}x ${escapeHtml(o.tierName)} — ${escapeHtml(o.eventTitle)}</p>
+              ${phoneDigits ? `<p class="text-[11px] text-zinc-500">WhatsApp: ${escapeHtml(o.buyerPhone)}</p>` : ""}
+              ${o.receiptUrl ? `
+                <a href="${escapeHtml(o.receiptUrl)}" target="_blank" rel="noopener noreferrer" class="inline-block text-[11px] text-cyan-400 hover:text-cyan-300 underline pt-0.5">
+                  Ver comprovante InfinitePay ↗
+                </a>
+              ` : ""}
+            </div>
+            <div class="flex flex-col sm:items-end gap-2">
+              <div class="text-left sm:text-right">
+                <span class="font-display font-extrabold text-lg text-white block">${formatBRL(netCents / 100)}</span>
+                ${hasPassedFee ? `
+                  <span class="text-[11px] text-emerald-400 block">Cliente pagou ${formatBRL(paidCents / 100)} (taxa repassada)</span>
+                ` : ""}
+              </div>
+
+              ${o.status === "pending" ? `
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="approvePendingOrder('${escapeHtml(o.id)}')" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-extrabold transition-all">
+                    ✓ Confirmar Pagamento & Liberar QR
+                  </button>
+                  <button type="button" onclick="cancelPendingOrder('${escapeHtml(o.id)}')" class="px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 text-xs font-bold transition-colors">
+                    Cancelar
+                  </button>
+                </div>
+              ` : o.status === "paid" && phoneDigits ? `
+                <a href="https://wa.me/55${phoneDigits}?text=${whatsMsg}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold transition-colors">
+                  📲 Avisar no WhatsApp ↗
+                </a>
+              ` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function approvePendingOrder(orderId) {
+      const order = adminState.orders.find(o => o.id === orderId);
+      if (!order || order.status === "paid") return;
+
+      openConfirmModal(
+        "Confirmar Pagamento InfinitePay?",
+        `Confirma que o pagamento de ${formatBRL((order.totalCents || 0) / 100)} de ${order.buyerName} já caiu na sua conta InfinitePay? Isso liberará ${order.quantity} QR Code(s) na hora para o cliente.`,
+        async () => {
+          closeConfirmModal();
+          try {
+            const qty = Math.max(1, Number(order.quantity || 1));
+            const issuedTickets = [];
+
+            for (let i = 0; i < qty; i++) {
+              const ticketId = `TKT${Math.random().toString(36).substring(2, 10).toUpperCase()}`;
+              const qrToken = await generateAntiFraudToken(ticketId, order.eventId);
+              const offlineHash = await sha256Hex(qrToken);
+
+              const ticketData = {
+                id: ticketId,
+                orderNsu: order.orderNsu || orderId,
+                eventId: order.eventId,
+                eventTitle: order.eventTitle,
+                eventDate: order.eventDate || "",
+                eventVenue: order.eventVenue || "",
+                tierId: order.tierId,
+                tierName: order.tierName,
+                tierColor: order.tierColor || "purple",
+                holderName: order.buyerName,
+                maskedCpf: censorCPF(order.buyerCpf),
+                buyerEmail: String(order.buyerEmail || "").toLowerCase(),
+                qrToken,
+                offlineHash,
+                status: "valid",
+                paymentMethod: "infinitepay",
+                createdAt: new Date().toLocaleString("pt-BR")
+              };
+
+              if (adminState.firestoreOnline && !adminState.isPreviewMode) {
+                await setDoc(doc(db, "tickets", ticketId), {
+                  ...ticketData,
+                  createdAt: serverTimestamp()
+                });
+              }
+              issuedTickets.push(ticketData);
+            }
+
+            if (adminState.firestoreOnline && !adminState.isPreviewMode) {
+              const eventRef = doc(db, "events", order.eventId);
+              const eventSnap = await getDoc(eventRef);
+              if (eventSnap.exists()) {
+                const tiers = [...(eventSnap.data().tiers || [])];
+                const idx = tiers.findIndex(t => t.id === order.tierId);
+                if (idx !== -1) {
+                  tiers[idx].soldQty = Number(tiers[idx].soldQty || 0) + qty;
+                  await updateDoc(eventRef, { tiers });
+                }
+              }
+
+              await updateDoc(doc(db, "orders", orderId), {
+                status: "paid",
+                paymentMethod: order.paymentMethod || "infinitepay",
+                issuedTickets,
+                paidAt: serverTimestamp()
+              });
+            } else {
+              order.status = "paid";
+              order.issuedTickets = issuedTickets;
+              renderOrdersView();
+              renderDashboard();
+            }
+
+            showToast(`✅ Pagamento confirmado! ${qty} QR Code(s) liberado(s) para ${order.buyerName}.`, "success");
+          } catch (err) {
+            console.error("Approve order error:", err);
+            showToast(`Erro ao confirmar pedido: ${err.code || err.message}`, "error");
+          }
+        }
+      );
+    }
+
+    async function cancelPendingOrder(orderId) {
+      openConfirmModal(
+        "Cancelar Pedido Pendente?",
+        "Deseja marcar este pedido como cancelado?",
+        async () => {
+          closeConfirmModal();
+          try {
+            if (adminState.firestoreOnline && !adminState.isPreviewMode) {
+              await updateDoc(doc(db, "orders", orderId), {
+                status: "canceled",
+                updatedAt: serverTimestamp()
+              });
+            } else {
+              const target = adminState.orders.find(o => o.id === orderId);
+              if (target) target.status = "canceled";
+              renderOrdersView();
+            }
+            showToast("Pedido marcado como cancelado.", "info");
+          } catch (err) {
+            showToast(`Erro ao cancelar pedido: ${err.code || err.message}`, "error");
+          }
+        }
+      );
+    }
+
+    function renderStaffView() {
+      const container = document.getElementById("staffListContainer");
+      if (adminState.staff.length === 0) {
+        container.innerHTML = `<p class="text-xs text-zinc-500 text-center py-8">Nenhum operador cadastrado.</p>`;
+        return;
+      }
+
+      container.innerHTML = adminState.staff.map(st => `
+        <div class="glass-panel rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-white text-sm">${escapeHtml(st.name)}</span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${st.active ? "bg-emerald-500/20 text-emerald-300" : "bg-red-500/20 text-red-300"}">
+                ${st.active ? "● ATIVO NO APP" : "REVOGADO"}
+              </span>
+            </div>
+            <p class="text-xs text-zinc-400 mt-0.5">${escapeHtml(st.email)} • ${escapeHtml(st.gate)}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="toggleStaffActive('${escapeHtml(st.id)}')" class="px-3.5 py-2 rounded-xl text-xs font-bold ${st.active ? "bg-red-500/15 hover:bg-red-500/25 text-red-300" : "bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300"}">
+              ${st.active ? "Revogar Acesso" : "Reativar"}
+            </button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function handleCreateStaff(e) {
+      e.preventDefault();
+      const name = document.getElementById("stName").value.trim();
+      const email = document.getElementById("stEmail").value.trim().toLowerCase();
+      const gate = document.getElementById("stGate").value.trim();
+      const staffId = `staff_${Date.now()}`;
+      const record = { id: staffId, name, email, gate, active: true };
+
+      try {
+        if (adminState.firestoreOnline && !adminState.isPreviewMode) {
+          await setDoc(doc(db, "staff_users", staffId), { ...record, createdAt: serverTimestamp() });
+          showToast(`Operador ${name} salvo no Firestore!`, "success");
+        } else {
+          adminState.staff.unshift(record);
+          renderStaffView();
+          renderDashboard();
+          showToast(`Operador ${name} autorizado (Preview)!`, "success");
+        }
+        e.target.reset();
+      } catch (err) {
+        showToast("Erro ao salvar operador no Firestore.", "error");
+      }
+    }
+
+    async function toggleStaffActive(staffId) {
+      const target = adminState.staff.find(s => s.id === staffId);
+      if (!target) return;
+      const nextActive = !target.active;
+
+      try {
+        if (adminState.firestoreOnline && !adminState.isPreviewMode) {
+          await updateDoc(doc(db, "staff_users", staffId), { active: nextActive });
+        } else {
+          target.active = nextActive;
+          renderStaffView();
+          renderDashboard();
+        }
+        showToast(nextActive ? "Operador reativado!" : "Acesso revogado na hora!", nextActive ? "success" : "warning");
+      } catch (err) {
+        showToast("Erro ao atualizar status do operador.", "error");
+      }
+    }
+
+    /* ==================== INFINITEPAY API SETTINGS ==================== */
+    function renderSettingsView() {
+      const handleInput = document.getElementById("cfgInfiniteHandle");
+      const keyInput = document.getElementById("cfgInfiniteApiKey");
+      const badge = document.getElementById("infinitePayConfigStatusBadge");
+      const lastUpdated = document.getElementById("cfgLastUpdatedText");
+
+      if (!handleInput || !keyInput) return;
+
+      const { handle, apiKey, updatedAtText } = adminState.infinitePayConfig;
+      if (document.activeElement !== handleInput) handleInput.value = handle;
+      if (document.activeElement !== keyInput) keyInput.value = apiKey;
+
+      const isConfigured = Boolean(handle && apiKey);
+      if (badge) {
+        badge.className = isConfigured
+          ? "inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold shrink-0"
+          : "inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold shrink-0";
+        badge.innerHTML = isConfigured
+          ? `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>API InfinitePay Configurada</span>`
+          : `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>Aguardando configuração</span>`;
+      }
+
+      if (lastUpdated) {
+        lastUpdated.textContent = isConfigured
+          ? `Última atualização: ${updatedAtText || "Salvo com segurança"}`
+          : "Nenhuma chave salva ainda.";
+      }
+    }
+
+    function toggleApiKeyVisibility() {
+      const input = document.getElementById("cfgInfiniteApiKey");
+      const btn = document.getElementById("toggleApiKeyBtn");
+      if (!input || !btn) return;
+      const isPassword = input.type === "password";
+      input.type = isPassword ? "text" : "password";
+      btn.textContent = isPassword ? "Ocultar" : "Mostrar";
+    }
+
+    async function handleSaveInfinitePayConfig(e) {
+      e.preventDefault();
+      const rawHandle = document.getElementById("cfgInfiniteHandle").value.trim().replace(/^\$+/, "").replace(/\s+/g, "");
+      const apiKey = document.getElementById("cfgInfiniteApiKey").value.trim();
+
+      if (!rawHandle) {
+        showToast("Informe sua InfiniteTag (sem o $).", "warning");
+        return;
+      }
+      if (!apiKey || apiKey.length < 10) {
+        showToast("Informe uma API Key válida da InfinitePay (começa com inchk_).", "warning");
+        return;
+      }
+
+      const btn = document.getElementById("saveInfinitePayConfigBtn");
+      btn.disabled = true;
+      btn.textContent = "Salvando...";
+
+      try {
+        if (adminState.firestoreOnline && !adminState.isPreviewMode) {
+          await setDoc(doc(db, "private_settings", "infinitepay"), {
+            handle: rawHandle,
+            apiKey,
+            updatedBy: adminState.currentUser?.email || "owner",
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+          showToast("✅ API da InfinitePay salva com segurança no Firestore!", "success");
+        } else {
+          adminState.infinitePayConfig = {
+            handle: rawHandle,
+            apiKey,
+            updatedAtText: "Salvo localmente (Modo Preview)"
+          };
+          renderSettingsView();
+          showToast("Configuração salva em Modo Preview. Faça login real para gravar no Firestore.", "warning");
+        }
+      } catch (err) {
+        console.error("Save InfinitePay config error:", err);
+        const msg = err.code === "permission-denied"
+          ? "Permissão negada! Atualize e publique o novo firestore.rules com a coleção private_settings."
+          : `Erro ao salvar configuração: ${err.code || err.message}`;
+        showToast(msg, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "💾 Salvar Configurações InfinitePay";
+      }
+    }
+
+    /* ==================== EXPORTS & INIT ==================== */
+    window.navigateTo = navigateTo;
+    window.logoutOwner = logoutOwner;
+    window.startNewEventEditor = startNewEventEditor;
+    window.editExistingEvent = editExistingEvent;
+    window.addTierRow = addTierRow;
+    window.removeTierRow = removeTierRow;
+    window.updateTierField = updateTierField;
+    window.applyImagePreset = applyImagePreset;
+    window.requestDeleteEvent = requestDeleteEvent;
+    window.seedInitialEvents = seedInitialEvents;
+    window.approvePendingOrder = approvePendingOrder;
+    window.cancelPendingOrder = cancelPendingOrder;
+    window.toggleStaffActive = toggleStaffActive;
+    window.toggleApiKeyVisibility = toggleApiKeyVisibility;
+    window.closeConfirmModal = closeConfirmModal;
+    window.openModernCalendar = openModernCalendar;
+    window.closeModernCalendar = closeModernCalendar;
+    window.changeCalendarMonth = changeCalendarMonth;
+    window.onCalendarDropdownChange = onCalendarDropdownChange;
+    window.selectCalendarDay = selectCalendarDay;
+    window.onCalendarTimeChange = onCalendarTimeChange;
+    window.setQuickCalendarTime = setQuickCalendarTime;
+    window.setCalendarToday = setCalendarToday;
+    window.confirmModernCalendar = confirmModernCalendar;
+
+    onAuthStateChanged(auth, (user) => {
+      adminState.currentUser = user;
+      if (user && !adminState.isUnlocked) {
+        unlockAdminShell(false);
+      }
+    });
+
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("ownerLoginForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const email = document.getElementById("loginEmail").value.trim();
+        const pass = document.getElementById("loginPassword").value;
+        const btn = document.getElementById("loginSubmitBtn");
+        btn.disabled = true;
+        btn.textContent = "Verificando credenciais...";
+        try {
+          await signInWithEmailAndPassword(auth, email, pass);
+          showToast("Bem-vindo ao Painel do Dono!", "success");
+        } catch (err) {
+          showToast("E-mail ou senha inválidos (ou usuário ainda não criado no Firebase Auth).", "error");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Entrar no Painel do Dono";
+        }
+      });
+
+      document.getElementById("enterPreviewBtn").addEventListener("click", () => {
+        showToast("Entrou no Modo Preview do Painel do Dono.", "info");
+        unlockAdminShell(true);
+      });
+
+      document.querySelectorAll("[data-nav]").forEach(btn => {
+        btn.addEventListener("click", () => navigateTo(btn.dataset.nav));
+      });
+
+      ["evTitle", "evCategory", "evCity", "evBadge", "evDate", "evVenue", "evLineup", "evImage"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener("input", updateLivePreview);
+          el.addEventListener("change", updateLivePreview);
+        }
+      });
+
+      document.getElementById("eventEditorForm").addEventListener("submit", handleSaveEventSubmit);
+      document.getElementById("staffCreateForm").addEventListener("submit", handleCreateStaff);
+      document.getElementById("infinitePayConfigForm").addEventListener("submit", handleSaveInfinitePayConfig);
+
+      document.getElementById("adminEventSearch").addEventListener("input", renderEventsManagementList);
+      document.getElementById("orderStatusFilter").addEventListener("change", renderOrdersView);
+
+      document.getElementById("confirmModalActionBtn").addEventListener("click", () => {
+        if (typeof adminState.pendingConfirmFn === "function") {
+          adminState.pendingConfirmFn();
+        }
+      });
+
+      document.getElementById("confirmModal").addEventListener("click", (e) => {
+        if (e.target.id === "confirmModal") closeConfirmModal();
+      });
+
+      document.getElementById("calendarPickerModal").addEventListener("click", (e) => {
+        if (e.target.id === "calendarPickerModal") closeModernCalendar();
+      });
+    });
+  </script>
+</body>
+</html>

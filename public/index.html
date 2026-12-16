@@ -1,0 +1,2028 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseVibe — Eventos, Shows & Bilheteria Oficial</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- QRCode.js for real scannable tickets (ready for Android ML Kit scanner) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#09090b',
+            surface: '#121217',
+            card: '#18181f',
+            neonPurple: '#a855f7',
+            neonCyan: '#06b6d4',
+            neonPink: '#ec4899',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom styling for glassmorphism, gradients and animations */
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .glass-nav {
+      background: rgba(9, 9, 11, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-card {
+      background: linear-gradient(145deg, rgba(28, 28, 36, 0.88), rgba(18, 18, 23, 0.96));
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .glass-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(168, 85, 247, 0.45);
+      box-shadow: 0 20px 40px -15px rgba(168, 85, 247, 0.25);
+    }
+
+    .hero-mesh {
+      background-image:
+        radial-gradient(at 15% 20%, rgba(168, 85, 247, 0.28) 0px, transparent 50%),
+        radial-gradient(at 85% 30%, rgba(6, 182, 212, 0.22) 0px, transparent 50%),
+        radial-gradient(at 50% 85%, rgba(236, 72, 153, 0.18) 0px, transparent 55%);
+    }
+
+    .text-gradient {
+      background: linear-gradient(135deg, #c084fc 0%, #38bdf8 50%, #f472b6 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.75; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.03); }
+    }
+
+    .animate-glow {
+      animation: pulseGlow 5s infinite ease-in-out;
+    }
+
+    @keyframes modalSlideUp {
+      from { opacity: 0; transform: translateY(20px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-animate {
+      animation: modalSlideUp 0.25s ease-out forwards;
+    }
+
+    /* Clean QR container */
+    .qr-box img, .qr-box canvas {
+      display: block;
+      margin: 0 auto;
+      border-radius: 0.5rem;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-purple-500 selection:text-white">
+
+  <!-- ==================== NAVBAR ==================== -->
+  <header class="glass-nav fixed top-0 left-0 right-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <a href="#" class="flex items-center gap-2.5 group focus:outline-none shrink-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-600 via-pink-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-purple-500/30 group-hover:scale-105 transition-transform">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+          </svg>
+        </div>
+        <div>
+          <span class="font-display font-extrabold text-xl tracking-tight text-white">Pulse<span class="text-gradient">Vibe</span></span>
+          <span class="hidden sm:block text-[10px] uppercase tracking-widest text-zinc-400 -mt-1">Bilheteria Oficial</span>
+        </div>
+      </a>
+
+      <!-- Desktop Navigation Links -->
+      <nav class="hidden lg:flex items-center gap-7 text-sm font-medium text-zinc-300">
+        <a href="#destaque" class="hover:text-white transition-colors">Destaque</a>
+        <a href="#eventos" class="hover:text-white transition-colors">Agenda</a>
+        <a href="#seguranca" class="hover:text-white transition-colors">Ingresso Seguro</a>
+        <a href="#clube-vip" class="hover:text-white transition-colors">Clube VIP</a>
+      </nav>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2">
+        <!-- Connection Status Indicator (Subtle) -->
+        <div id="firebaseStatusPill" title="Status do banco Firebase" class="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-900/90 border border-zinc-800 text-[11px] font-medium text-zinc-400">
+          <span id="firebaseStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="firebaseStatusText">Conectando...</span>
+        </div>
+
+        <!-- My Tickets Button (No-Password / Magic Link) -->
+        <button id="openMyTicketsBtn" type="button" class="relative px-3 py-2.5 sm:px-3.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 flex items-center gap-2 transition-all">
+          <svg class="w-4 h-4 text-cyan-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/>
+          </svg>
+          <span class="hidden sm:inline text-xs sm:text-sm font-semibold">Meus Ingressos</span>
+          <span id="myTicketsBadge" class="hidden inline-flex items-center justify-center px-1.5 py-0.5 text-[11px] font-bold leading-none text-zinc-950 bg-cyan-400 rounded-full">0</span>
+        </button>
+
+        <!-- Saved Events Button -->
+        <button id="openSavedBtn" type="button" aria-label="Eventos Salvos" class="relative p-2.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 flex items-center gap-1.5 transition-all">
+          <svg class="w-4 h-4 text-pink-500" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+          <span id="savedCountBadge" class="inline-flex items-center justify-center px-1.5 py-0.5 text-[11px] font-bold leading-none text-white bg-pink-600 rounded-full">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== HERO SECTION ==================== -->
+  <section id="destaque" class="relative pt-28 pb-16 sm:pt-36 sm:pb-24 hero-mesh overflow-hidden border-b border-zinc-800/80">
+    <div class="absolute -top-24 -left-24 w-96 h-96 bg-purple-600/20 rounded-full blur-3xl pointer-events-none animate-glow"></div>
+    <div class="absolute top-1/2 -right-24 w-96 h-96 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+
+        <!-- Left Content -->
+        <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-300 text-xs sm:text-sm font-medium">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            <span>PIX Taxa Zero & Cartão em até 12x • InfinitePay</span>
+          </div>
+
+          <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.1]">
+            Compre sem burocracia. Viva as <span class="text-gradient">melhores festas e shows</span>.
+          </h1>
+
+          <p class="text-zinc-400 text-base sm:text-lg max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+            Garanta seu ingresso digital com QR Code criptografado anti-fraude em segundos — sem precisar criar senha. Pague via PIX instantâneo ou cartão e receba seu passe na hora.
+          </p>
+
+          <!-- Countdown Box (Synchronized with featured event's dateIso) -->
+          <div id="countdownWrapper" class="pt-2">
+            <p id="countdownLabel" class="text-xs uppercase tracking-widest text-zinc-400 mb-3 font-semibold">Próximo evento oficial começa em:</p>
+            <div class="inline-grid grid-cols-4 gap-2.5 sm:gap-4 text-center">
+              <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3 min-w-[68px]">
+                <span id="cd-days" class="font-display text-xl sm:text-2xl font-extrabold text-white block">00</span>
+                <span class="text-[11px] text-zinc-400 uppercase">Dias</span>
+              </div>
+              <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3 min-w-[68px]">
+                <span id="cd-hours" class="font-display text-xl sm:text-2xl font-extrabold text-cyan-400 block">00</span>
+                <span class="text-[11px] text-zinc-400 uppercase">Horas</span>
+              </div>
+              <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3 min-w-[68px]">
+                <span id="cd-mins" class="font-display text-xl sm:text-2xl font-extrabold text-purple-400 block">00</span>
+                <span class="text-[11px] text-zinc-400 uppercase">Min</span>
+              </div>
+              <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3 min-w-[68px]">
+                <span id="cd-secs" class="font-display text-xl sm:text-2xl font-extrabold text-pink-400 block">00</span>
+                <span class="text-[11px] text-zinc-400 uppercase">Seg</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hero CTAs -->
+          <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-2">
+            <a href="#eventos" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-white text-zinc-950 hover:bg-zinc-200 font-bold text-sm sm:text-base transition-all shadow-xl shadow-white/10 text-center">
+              Ver Ingressos Disponíveis
+            </a>
+            <button id="heroFeaturedBtn" type="button" onclick="openFeaturedEventCheckout()" class="hidden w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white font-semibold text-sm sm:text-base transition-all flex items-center justify-center gap-2">
+              <span id="heroCtaTitle">Ver Evento em Destaque</span>
+              <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Featured Showcase Card -->
+        <div class="lg:col-span-5" id="heroFeaturedContainer">
+          <!-- Dynamically populated from first featured event in Firestore -->
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TRUST / SECURITY STRIP ==================== -->
+  <section id="seguranca" class="border-b border-zinc-800/70 bg-zinc-950/60">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+        <div class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-zinc-900/50 border border-zinc-800/70">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-white">QR Code Anti-Fraude</h3>
+            <p class="text-xs text-zinc-400">Assinatura criptográfica validada em tempo real na portaria.</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-zinc-900/50 border border-zinc-800/70">
+          <div class="w-10 h-10 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-white">Compra Rápida sem Senha</h3>
+            <p class="text-xs text-zinc-400">Pague via PIX ou Cartão em até 12x pela InfinitePay.</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-zinc-900/50 border border-zinc-800/70">
+          <div class="w-10 h-10 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-white">Acesso por Link Mágico</h3>
+            <p class="text-xs text-zinc-400">Recupere seus ingressos pelo e-mail a qualquer momento.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SEARCH & FILTER BAR ==================== -->
+  <section id="eventos" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-6">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
+      <div>
+        <span class="text-cyan-400 font-semibold text-xs uppercase tracking-widest">Bilheteria Oficial</span>
+        <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-white mt-1">Próximas Festas & Shows</h2>
+      </div>
+
+      <!-- Search & Dynamic City Filter -->
+      <div class="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+        <div class="relative flex-1 sm:w-64">
+          <svg class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"/>
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Buscar artista, festa, cidade..."
+            class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 focus:border-purple-500 focus:outline-none text-sm text-white placeholder-zinc-500 transition-colors"
+          />
+        </div>
+
+        <select id="cityFilter" aria-label="Filtrar por cidade" class="px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 focus:border-purple-500 focus:outline-none text-sm text-zinc-200 cursor-pointer">
+          <option value="all">Todas as Cidades</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Category Pills -->
+    <div id="categoryFilters" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-2">
+      <button data-category="all" class="cat-pill active px-4 py-2 rounded-xl text-sm font-semibold bg-white text-zinc-950 transition-all shrink-0">
+        Todos os Eventos
+      </button>
+      <button data-category="Festival" class="cat-pill px-4 py-2 rounded-xl text-sm font-medium bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800 transition-all shrink-0">
+        🎪 Festivais
+      </button>
+      <button data-category="Festa" class="cat-pill px-4 py-2 rounded-xl text-sm font-medium bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800 transition-all shrink-0">
+        🥂 Festas & Baladas
+      </button>
+      <button data-category="Show" class="cat-pill px-4 py-2 rounded-xl text-sm font-medium bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800 transition-all shrink-0">
+        🎸 Shows ao Vivo
+      </button>
+      <button data-category="Eletrônica" class="cat-pill px-4 py-2 rounded-xl text-sm font-medium bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800 transition-all shrink-0">
+        🎧 Eletrônica
+      </button>
+    </div>
+  </section>
+
+  <!-- ==================== EVENTS GRID ==================== -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+    <div class="flex items-center justify-between text-xs text-zinc-400 mb-6">
+      <span id="resultsCount">Carregando eventos...</span>
+      <button id="resetFiltersBtn" type="button" class="hidden text-purple-400 hover:text-purple-300 font-semibold underline">
+        Limpar filtros
+      </button>
+    </div>
+
+    <!-- Grid Container -->
+    <div id="eventsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+      <!-- Cards injected dynamically via JavaScript -->
+    </div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden text-center py-16 px-4 rounded-3xl bg-zinc-900/50 border border-zinc-800/80">
+      <div class="w-16 h-16 rounded-2xl bg-zinc-800 mx-auto flex items-center justify-center mb-4 text-2xl">
+        🔍
+      </div>
+      <h3 class="font-display text-xl font-bold text-white">Nenhum evento encontrado</h3>
+      <p class="text-zinc-400 text-sm max-w-md mx-auto mt-2">
+        Não encontramos festas ou shows com esses filtros no momento. Tente limpar os filtros ou volte em breve.
+      </p>
+      <button type="button" onclick="resetAllFilters()" class="mt-5 px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-sm font-semibold transition-all">
+        Ver todos os eventos
+      </button>
+    </div>
+  </main>
+
+  <!-- ==================== VIP NEWSLETTER BANNER ==================== -->
+  <section id="clube-vip" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-24">
+    <div class="relative rounded-3xl overflow-hidden bg-gradient-to-r from-purple-950/90 via-zinc-900 to-cyan-950/90 border border-purple-500/25 p-8 sm:p-12">
+      <div class="absolute right-0 top-0 w-72 h-72 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-7 space-y-3">
+          <span class="inline-block px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 text-xs font-bold uppercase tracking-wider">
+            Lista VIP & Pré-Vendas
+          </span>
+          <h3 class="font-display text-2xl sm:text-3xl font-extrabold text-white">
+            Receba cupons secretos e acesso antecipado aos lotes promocionais.
+          </h3>
+          <p class="text-zinc-300 text-sm sm:text-base">
+            Use o cupom <code class="px-2 py-0.5 rounded bg-black/50 text-cyan-300 font-mono font-bold">VIBE10</code> no checkout para ganhar 10% de desconto em qualquer setor!
+          </p>
+        </div>
+        <form id="newsletterForm" class="lg:col-span-5 flex flex-col sm:flex-row gap-3">
+          <input
+            id="newsletterEmail"
+            type="email"
+            required
+            placeholder="Seu melhor e-mail..."
+            class="flex-1 px-4 py-3.5 rounded-xl bg-zinc-950/80 border border-zinc-700 focus:border-cyan-400 focus:outline-none text-sm text-white placeholder-zinc-500"
+          />
+          <button type="submit" class="px-6 py-3.5 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 font-bold text-sm transition-all shrink-0">
+            Entrar na Lista
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-zinc-800/80 bg-zinc-950 py-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-6">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-purple-600 to-cyan-400 flex items-center justify-center">
+          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/>
+          </svg>
+        </div>
+        <span class="font-display font-bold text-lg text-white">PulseVibe</span>
+      </div>
+      <p class="text-zinc-500 text-xs sm:text-sm text-center">
+        © 2026 PulseVibe Bilheteria Digital. Pagamentos processados via InfinitePay. Se beber, não dirija.
+      </p>
+      <div class="flex items-center gap-5 text-xs text-zinc-400">
+        <a href="#eventos" class="hover:text-white transition-colors">Agenda</a>
+        <button type="button" onclick="openMyTicketsModal()" class="hover:text-cyan-400 transition-colors">Meus Ingressos</button>
+        <button type="button" onclick="renderSavedModal(); openModal('savedModal');" class="hover:text-pink-400 transition-colors">Salvos</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== MODAL: EVENT DETAILS & LINE-UP ==================== -->
+  <div id="detailsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="modal-animate relative w-full max-w-2xl rounded-3xl bg-zinc-900 border border-zinc-800 overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
+      <button type="button" onclick="closeModal('detailsModal')" aria-label="Fechar detalhes" class="absolute top-4 right-4 z-20 w-10 h-10 rounded-full bg-black/60 hover:bg-black text-white flex items-center justify-center border border-white/10 transition-colors">
+        ✕
+      </button>
+      <div id="detailsModalContent" class="overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GUEST CHECKOUT (INFINITEPAY) ==================== -->
+  <div id="ticketModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="modal-animate relative w-full max-w-xl rounded-3xl bg-zinc-900 border border-zinc-800 overflow-hidden shadow-2xl max-h-[92vh] flex flex-col">
+      <div class="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
+        <div>
+          <h3 id="ticketModalTitle" class="font-display font-bold text-lg text-white">Garantir Ingressos</h3>
+          <p id="ticketModalSubtitle" class="text-xs text-zinc-400">Compra rápida sem senha • PIX Taxa Zero ou Cartão 12x</p>
+        </div>
+        <button type="button" onclick="closeModal('ticketModal')" aria-label="Fechar checkout" class="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center text-sm">
+          ✕
+        </button>
+      </div>
+      <div id="ticketModalBody" class="p-6 overflow-y-auto space-y-5"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: MY TICKETS (NO PASSWORD / MAGIC LINK) ==================== -->
+  <div id="myTicketsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="modal-animate relative w-full max-w-2xl rounded-3xl bg-zinc-900 border border-zinc-800 overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
+        <div>
+          <h3 class="font-display font-bold text-lg text-white flex items-center gap-2">
+            <span class="text-cyan-400">🎟️</span> Meus Ingressos Digitais
+          </h3>
+          <p class="text-xs text-zinc-400">Acesse seus QR Codes sem precisar decorar senha</p>
+        </div>
+        <button type="button" onclick="closeModal('myTicketsModal')" aria-label="Fechar meus ingressos" class="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center text-sm">
+          ✕
+        </button>
+      </div>
+      <div id="myTicketsModalBody" class="p-6 overflow-y-auto space-y-5"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SAVED EVENTS ==================== -->
+  <div id="savedModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="modal-animate relative w-full max-w-md rounded-3xl bg-zinc-900 border border-zinc-800 overflow-hidden shadow-2xl max-h-[85vh] flex flex-col">
+      <div class="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
+        <h3 class="font-display font-bold text-lg text-white flex items-center gap-2">
+          <span class="text-pink-500">♥</span> Meus Eventos Salvos
+        </h3>
+        <button type="button" onclick="closeModal('savedModal')" aria-label="Fechar salvos" class="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center text-sm">
+          ✕
+        </button>
+      </div>
+      <div id="savedModalBody" class="p-6 overflow-y-auto space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: MAGIC LINK EMAIL CONFIRMATION ==================== -->
+  <div id="magicLinkModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+    <div class="modal-animate relative w-full max-w-md rounded-3xl bg-zinc-900 border border-zinc-800 p-6 space-y-4 shadow-2xl">
+      <h3 class="font-display font-bold text-lg text-white">Confirmar Acesso Mágico</h3>
+      <p class="text-xs text-zinc-400">Digite o mesmo e-mail em que você recebeu o link para liberar seus ingressos com segurança.</p>
+      <input id="magicLinkConfirmEmail" type="email" placeholder="seu@email.com" class="w-full px-4 py-3 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-white focus:border-cyan-400 focus:outline-none" />
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeModal('magicLinkModal')" class="px-4 py-2.5 rounded-xl bg-zinc-800 text-zinc-300 text-xs font-semibold">Cancelar</button>
+        <button type="button" onclick="completeMagicLinkSignIn()" class="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 text-xs font-bold">Liberar Ingressos</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+  <!-- ==================== FIREBASE + APP LOGIC (MODULE) ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signOut,
+      onAuthStateChanged,
+      sendSignInLinkToEmail,
+      isSignInWithEmailLink,
+      signInWithEmailLink
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      onSnapshot,
+      getDocs,
+      query,
+      where
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /**
+     * =========================================================================
+     * 1. CONFIGURAÇÃO DO FIREBASE (Projeto: pulse-vibe-456fc)
+     * Checkout oficial InfinitePay via /api/create-checkout (PIX 0% + Cartão 12x)
+     * =========================================================================
+     */
+    const firebaseConfig = {
+      apiKey: "AIzaSyBiN3scgjoU4ssyCBQLEu45YQwrvrnRFIE",
+      authDomain: "pulse-vibe-456fc.firebaseapp.com",
+      projectId: "pulse-vibe-456fc",
+      storageBucket: "pulse-vibe-456fc.firebasestorage.app",
+      messagingSenderId: "981455007244",
+      appId: "1:981455007244:web:b3ab7873196ee794b84829"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    /**
+     * =========================================================================
+     * 2. ESTADO GLOBAL DA APLICAÇÃO (100% Sincronizado com o Firestore)
+     * Sem eventos fictícios: exibe apenas o que o dono cadastrar no admin.html.
+     * =========================================================================
+     */
+    const state = {
+      firestoreConnected: false,
+      isLoadingEvents: true,
+      firestoreError: null,
+      currentUser: null,
+      events: [],
+      savedEventIds: new Set(),
+      myTickets: [],
+      filters: {
+        category: "all",
+        city: "all",
+        search: ""
+      },
+      checkout: {
+        step: 1,
+        event: null,
+        tierId: "pista",
+        qty: 1,
+        discountApplied: false,
+        buyer: { name: "", cpf: "", email: "", emailConfirm: "", whatsapp: "" }
+      }
+    };
+
+    /**
+     * =========================================================================
+     * 3. UTILITÁRIOS (Formatação, CPF, Escape, Toast, Modais)
+     * =========================================================================
+     */
+    function formatBRL(value) {
+      return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function getLowestPrice(ev) {
+      if (!ev.tiers || ev.tiers.length === 0) return Number(ev.price || 0);
+      return Math.min(...ev.tiers.map(t => Number(t.price || 0)));
+    }
+
+    function getTotalRemaining(ev) {
+      if (!ev.tiers || ev.tiers.length === 0) return 0;
+      return ev.tiers.reduce((acc, t) => acc + Math.max(0, Number(t.totalQty || 0) - Number(t.soldQty || 0)), 0);
+    }
+
+    function maskCPF(value) {
+      const digits = value.replace(/\D/g, "").slice(0, 11);
+      return digits
+        .replace(/(\d{3})(\d)/, "$1.$2")
+        .replace(/(\d{3})(\d)/, "$1.$2")
+        .replace(/(\d{3})(\d{1,2})$/, "$1-$2");
+    }
+
+    function maskPhone(value) {
+      const digits = value.replace(/\D/g, "").slice(0, 11);
+      if (digits.length <= 10) {
+        return digits.replace(/(\d{2})(\d{4})(\d{0,4})/, "($1) $2-$3").trim();
+      }
+      return digits.replace(/(\d{2})(\d{5})(\d{0,4})/, "($1) $2-$3").trim();
+    }
+
+    function isValidCPF(cpf) {
+      const str = (cpf || "").replace(/\D/g, "");
+      if (str.length !== 11 || /^(\d)\1{10}$/.test(str)) return false;
+      let sum = 0;
+      for (let i = 0; i < 9; i++) sum += parseInt(str.charAt(i), 10) * (10 - i);
+      let rev = 11 - (sum % 11);
+      if (rev === 10 || rev === 11) rev = 0;
+      if (rev !== parseInt(str.charAt(9), 10)) return false;
+      sum = 0;
+      for (let i = 0; i < 10; i++) sum += parseInt(str.charAt(i), 10) * (11 - i);
+      rev = 11 - (sum % 11);
+      if (rev === 10 || rev === 11) rev = 0;
+      return rev === parseInt(str.charAt(10), 10);
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+      const colors = {
+        success: "bg-emerald-950/95 border-emerald-500/40 text-emerald-200",
+        error: "bg-red-950/95 border-red-500/40 text-red-200",
+        warning: "bg-amber-950/95 border-amber-500/40 text-amber-200",
+        info: "bg-zinc-900/95 border-purple-500/40 text-white",
+        pink: "bg-pink-950/95 border-pink-500/40 text-pink-200"
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border backdrop-blur-md shadow-xl text-sm font-medium flex items-center gap-2.5 transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.remove("translate-y-2", "opacity-0"));
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    function openModal(id) {
+      const modal = document.getElementById(id);
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+    }
+
+    function closeModal(id) {
+      const modal = document.getElementById(id);
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    function copyTextSafe(text, label = "Código") {
+      try {
+        const tempInput = document.createElement("input");
+        tempInput.value = text;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand("copy");
+        document.body.removeChild(tempInput);
+        showToast(`${label} copiado para a área de transferência!`, "success");
+      } catch (err) {
+        showToast(`${label}: ${text}`, "info");
+      }
+    }
+
+    function updateStatusIndicator(connected, label) {
+      const dot = document.getElementById("firebaseStatusDot");
+      const text = document.getElementById("firebaseStatusText");
+      if (!dot || !text) return;
+      dot.className = connected
+        ? "w-2 h-2 rounded-full bg-emerald-400"
+        : "w-2 h-2 rounded-full bg-amber-400";
+      text.textContent = label;
+    }
+
+    /**
+     * =========================================================================
+     * 4. SINCRONIZAÇÃO EM TEMPO REAL COM FIRESTORE
+     * =========================================================================
+     */
+    function initFirestoreListeners() {
+      try {
+        const eventsRef = collection(db, "events");
+        onSnapshot(
+          eventsRef,
+          (snapshot) => {
+            state.firestoreConnected = true;
+            state.isLoadingEvents = false;
+            state.firestoreError = null;
+            updateStatusIndicator(true, "Firestore Online");
+
+            const loaded = [];
+            snapshot.forEach((docSnap) => {
+              loaded.push({ id: docSnap.id, ...docSnap.data() });
+            });
+            loaded.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
+            state.events = loaded;
+
+            syncCityFilterOptions();
+            renderHeroFeatured();
+            renderEvents();
+            refreshCountdownTick();
+          },
+          (error) => {
+            console.warn("Firestore events listener error:", error.code || error.message);
+            state.firestoreConnected = false;
+            state.isLoadingEvents = false;
+            state.firestoreError = error.code || error.message;
+            state.events = [];
+            updateStatusIndicator(false, "Sem conexão");
+            renderHeroFeatured();
+            renderEvents();
+          }
+        );
+      } catch (err) {
+        console.warn("Erro inicializando Firestore:", err);
+        state.isLoadingEvents = false;
+        state.events = [];
+        updateStatusIndicator(false, "Sem conexão");
+        renderHeroFeatured();
+        renderEvents();
+      }
+    }
+
+    function syncCityFilterOptions() {
+      const select = document.getElementById("cityFilter");
+      if (!select) return;
+      const currentVal = state.filters.city;
+      const cities = [...new Set(
+        state.events
+          .filter(e => e.status !== "archived")
+          .map(e => (e.city || "").trim())
+          .filter(Boolean)
+      )].sort((a, b) => a.localeCompare(b, "pt-BR"));
+
+      select.innerHTML = `<option value="all">Todas as Cidades</option>` +
+        cities.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      select.value = cities.includes(currentVal) ? currentVal : "all";
+      state.filters.city = select.value;
+    }
+
+    async function loadTicketsForAuthenticatedUser(user) {
+      if (!user || !user.email) return;
+      try {
+        const q = query(collection(db, "tickets"), where("buyerEmail", "==", user.email.toLowerCase()));
+        const snap = await getDocs(q);
+        const cloudTickets = [];
+        snap.forEach(d => cloudTickets.push({ id: d.id, ...d.data() }));
+        if (cloudTickets.length > 0) {
+          const existingIds = new Set(state.myTickets.map(t => t.id));
+          cloudTickets.forEach(ct => {
+            if (!existingIds.has(ct.id)) state.myTickets.unshift(ct);
+          });
+          updateMyTicketsBadge();
+        }
+      } catch (err) {
+        console.warn("Leitura de tickets:", err.code || err.message);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 5. RENDERIZAÇÃO: HERO DESTAQUE E GRADE DE EVENTOS
+     * =========================================================================
+     */
+    function getFeaturedEvent() {
+      const published = state.events.filter(e => e.status !== "archived");
+      return published.find(e => e.featured) || published[0] || null;
+    }
+
+    function renderHeroFeatured() {
+      const container = document.getElementById("heroFeaturedContainer");
+      const heroBtn = document.getElementById("heroFeaturedBtn");
+      const ctaTitle = document.getElementById("heroCtaTitle");
+      if (!container) return;
+
+      const featured = getFeaturedEvent();
+
+      if (!featured) {
+        if (heroBtn) heroBtn.classList.add("hidden");
+        container.innerHTML = `
+          <div class="relative rounded-3xl overflow-hidden border border-white/10 shadow-2xl bg-zinc-900/80 p-8 sm:p-10 text-center space-y-4">
+            <div class="w-16 h-16 rounded-2xl bg-purple-500/15 border border-purple-500/30 text-3xl flex items-center justify-center mx-auto">
+              ${state.isLoadingEvents ? "⏳" : "🎉"}
+            </div>
+            <h2 class="font-display text-2xl font-extrabold text-white">
+              ${state.isLoadingEvents ? "Carregando agenda oficial..." : "Novos eventos em breve"}
+            </h2>
+            <p class="text-zinc-400 text-sm leading-relaxed">
+              ${state.isLoadingEvents
+                ? "Conectando ao banco de dados para buscar os lotes disponíveis."
+                : "Nossa próxima festa oficial está sendo preparada. Entre na Lista VIP abaixo para receber o 1º lote com antecedência."}
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      if (heroBtn) heroBtn.classList.remove("hidden");
+      if (ctaTitle) ctaTitle.textContent = `Destaque: ${featured.title}`;
+
+      const minPrice = getLowestPrice(featured);
+      const remaining = getTotalRemaining(featured);
+      const cityShort = (featured.city || "").split(",")[0].trim();
+      const locationText = [featured.venue, cityShort].filter(Boolean).join(", ");
+
+      container.innerHTML = `
+        <div class="relative rounded-3xl overflow-hidden border border-white/15 shadow-2xl shadow-purple-900/30 bg-zinc-900 group">
+          <div class="aspect-[4/3] sm:aspect-[16/11] lg:aspect-[4/4] relative overflow-hidden">
+            <img
+              src="${escapeHtml(featured.image || "")}"
+              onerror="this.onerror=null;this.src='https://placehold.co/800x800/18181f/a855f7?text=${encodeURIComponent(featured.title || "Evento")}';"
+              alt="${escapeHtml(featured.title || "Evento em destaque")}"
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/45 to-transparent"></div>
+
+            <div class="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
+              <span class="px-3 py-1 rounded-full bg-amber-500/95 text-zinc-950 text-xs font-extrabold uppercase tracking-wider shadow-md">
+                🔥 Evento Oficial
+              </span>
+              <span class="px-3 py-1 rounded-full bg-black/65 backdrop-blur-md text-white text-xs font-semibold border border-white/10">
+                ${remaining > 0 ? `Restam ${remaining} ingressos` : "Esgotado"}
+              </span>
+            </div>
+
+            <div class="absolute bottom-0 inset-x-0 p-6 space-y-3">
+              <div class="flex flex-wrap items-center gap-2 text-cyan-300 text-xs font-semibold uppercase tracking-wider">
+                <span>${escapeHtml(featured.date || "Data em breve")}</span>
+                ${locationText ? `<span>•</span><span>${escapeHtml(locationText)}</span>` : ""}
+              </div>
+              <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white">
+                ${escapeHtml(featured.title || "Evento Oficial")}
+              </h2>
+              <p class="text-zinc-300 text-sm line-clamp-2">
+                ${escapeHtml(featured.description || "")}
+              </p>
+              <div class="pt-2 flex items-center justify-between gap-4 border-t border-white/10">
+                <div>
+                  <span class="text-xs text-zinc-400 block">A partir de</span>
+                  <span class="font-display text-xl font-extrabold text-white">${formatBRL(minPrice)}</span>
+                </div>
+                <button type="button" ${remaining <= 0 ? "disabled" : ""} onclick="openTicketModal('${escapeHtml(featured.id)}')" class="px-5 py-2.5 rounded-xl ${remaining <= 0 ? "bg-zinc-800 text-zinc-500 cursor-not-allowed" : "bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white shadow-lg shadow-pink-600/25 active:scale-95"} font-bold text-sm transition-all">
+                  ${remaining <= 0 ? "Esgotado" : "Garantir Ingresso"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEvents() {
+      const grid = document.getElementById("eventsGrid");
+      const emptyState = document.getElementById("emptyState");
+      const resultsCount = document.getElementById("resultsCount");
+      const resetBtn = document.getElementById("resetFiltersBtn");
+
+      if (state.isLoadingEvents) {
+        resultsCount.textContent = "Carregando eventos oficiais...";
+        emptyState.classList.add("hidden");
+        grid.innerHTML = "";
+        return;
+      }
+
+      const { category, city, search } = state.filters;
+      const q = search.trim().toLowerCase();
+
+      const filtered = state.events.filter(ev => {
+        if (ev.status === "archived") return false;
+        const evTitle = (ev.title || "").toLowerCase();
+        const evVenue = (ev.venue || "").toLowerCase();
+        const evCity = (ev.city || "").trim();
+        const matchesCat = category === "all" || ev.category === category;
+        const matchesCity = city === "all" || evCity === city;
+        const matchesQuery = !q ||
+          evTitle.includes(q) ||
+          evVenue.includes(q) ||
+          evCity.toLowerCase().includes(q) ||
+          (ev.lineup || []).some(a => String(a).toLowerCase().includes(q));
+        return matchesCat && matchesCity && matchesQuery;
+      });
+
+      const hasActiveFilters = category !== "all" || city !== "all" || q !== "";
+      resetBtn.classList.toggle("hidden", !hasActiveFilters);
+      resultsCount.textContent = filtered.length === 0
+        ? "Nenhum evento publicado no momento"
+        : filtered.length === 1
+        ? "Exibindo 1 evento oficial"
+        : `Exibindo ${filtered.length} eventos oficiais`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = "";
+        emptyState.classList.remove("hidden");
+        return;
+      }
+
+      emptyState.classList.add("hidden");
+      grid.innerHTML = filtered.map(ev => {
+        const isSaved = state.savedEventIds.has(ev.id);
+        const minPrice = getLowestPrice(ev);
+        const remaining = getTotalRemaining(ev);
+        const isSoldOut = remaining <= 0;
+
+        return `
+          <article class="glass-card rounded-3xl overflow-hidden flex flex-col justify-between group">
+            <div>
+              <div class="relative h-52 overflow-hidden bg-zinc-900">
+                <img
+                  src="${escapeHtml(ev.image || "")}"
+                  onerror="this.onerror=null;this.src='https://placehold.co/800x500/18181f/a855f7?text=${encodeURIComponent(ev.title || "Evento")}';"
+                  alt="${escapeHtml(ev.title || "Evento")}"
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <div class="absolute inset-0 bg-gradient-to-t from-[#121217] via-transparent to-black/35"></div>
+
+                <div class="absolute top-3.5 left-3.5 flex flex-wrap items-center gap-1.5">
+                  <span class="px-3 py-1 rounded-full bg-black/65 backdrop-blur-md text-white text-xs font-semibold border border-white/10">
+                    ${escapeHtml(ev.category || "Evento")}
+                  </span>
+                  ${ev.badge ? `
+                    <span class="px-2.5 py-1 rounded-full bg-purple-600/90 text-white text-[11px] font-bold">
+                      ${escapeHtml(ev.badge)}
+                    </span>
+                  ` : ""}
+                </div>
+
+                <button
+                  type="button"
+                  onclick="toggleSaveEvent('${escapeHtml(ev.id)}')"
+                  aria-label="Salvar evento"
+                  class="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md border border-white/15 flex items-center justify-center transition-transform active:scale-90"
+                >
+                  <svg class="w-4 h-4 ${isSaved ? "text-pink-500 fill-pink-500" : "text-white"}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                  </svg>
+                </button>
+
+                <div class="absolute bottom-3 left-3.5">
+                  <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${isSoldOut ? "bg-red-500/90 text-white" : remaining < 50 ? "bg-amber-500/90 text-zinc-950" : "bg-black/65 text-emerald-300 border border-emerald-500/30"}">
+                    ${isSoldOut ? "Esgotado" : `Disponíveis: ${remaining} un.`}
+                  </span>
+                </div>
+              </div>
+
+              <div class="p-5 sm:p-6 space-y-3">
+                <div class="flex items-center gap-2 text-xs font-semibold text-cyan-400">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                  </svg>
+                  <span>${escapeHtml(ev.date || "Data em breve")}</span>
+                </div>
+
+                <h3 class="font-display text-xl font-bold text-white group-hover:text-purple-300 transition-colors line-clamp-1">
+                  ${escapeHtml(ev.title || "Evento Oficial")}
+                </h3>
+
+                <div class="flex items-center gap-1.5 text-xs text-zinc-400">
+                  <svg class="w-3.5 h-3.5 text-zinc-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                  </svg>
+                  <span class="truncate">${escapeHtml([ev.venue, ev.city].filter(Boolean).join(" • "))}</span>
+                </div>
+
+                <div class="flex flex-wrap gap-1.5 pt-1">
+                  ${(ev.lineup || []).slice(0, 3).map(artist => `
+                    <span class="px-2.5 py-0.5 rounded-lg bg-zinc-800/90 text-zinc-300 text-[11px] font-medium">
+                      ${escapeHtml(artist)}
+                    </span>
+                  `).join("")}
+                </div>
+              </div>
+            </div>
+
+            <div class="px-5 sm:px-6 pb-5 sm:pb-6 pt-3 border-t border-white/5 flex items-center justify-between gap-3">
+              <div>
+                <span class="text-[11px] text-zinc-400 block">A partir de</span>
+                <span class="font-display text-lg font-extrabold text-white">
+                  ${minPrice === 0 ? "Entrada Grátis" : formatBRL(minPrice)}
+                </span>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  onclick="openDetailsModal('${escapeHtml(ev.id)}')"
+                  class="px-3 py-2.5 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition-colors"
+                >
+                  Detalhes
+                </button>
+                <button
+                  type="button"
+                  ${isSoldOut ? "disabled" : ""}
+                  onclick="openTicketModal('${escapeHtml(ev.id)}')"
+                  class="px-4 py-2.5 rounded-xl ${isSoldOut ? "bg-zinc-800 text-zinc-500 cursor-not-allowed" : "bg-gradient-to-r from-purple-600 to-cyan-500 hover:from-purple-500 hover:to-cyan-400 text-white shadow-md shadow-purple-600/20 active:scale-95"} text-xs font-bold transition-all"
+                >
+                  ${isSoldOut ? "Esgotado" : "Comprar"}
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    /**
+     * =========================================================================
+     * 6. CHECKOUT SEM SENHA + INTEGRAÇÃO INFINITEPAY
+     * =========================================================================
+     */
+    function openTicketModal(eventId) {
+      const ev = state.events.find(item => item.id === eventId);
+      if (!ev) return;
+
+      const availableTier = (ev.tiers || []).find(t => (Number(t.totalQty || 0) - Number(t.soldQty || 0)) > 0) || (ev.tiers || [])[0];
+      state.checkout = {
+        step: 1,
+        event: ev,
+        tierId: availableTier ? availableTier.id : "pista",
+        qty: 1,
+        discountApplied: false,
+        buyer: {
+          name: state.checkout.buyer.name || "",
+          cpf: state.checkout.buyer.cpf || "",
+          email: state.currentUser?.email || state.checkout.buyer.email || "",
+          emailConfirm: state.currentUser?.email || state.checkout.buyer.emailConfirm || "",
+          whatsapp: state.checkout.buyer.whatsapp || ""
+        }
+      };
+
+      renderCheckoutStep();
+      openModal("ticketModal");
+    }
+
+    function getSelectedTier() {
+      const ev = state.checkout.event;
+      if (!ev || !ev.tiers || ev.tiers.length === 0) {
+        return { id: "pista", name: "Pista", price: 100, totalQty: 100, soldQty: 0 };
+      }
+      return ev.tiers.find(t => t.id === state.checkout.tierId) || ev.tiers[0];
+    }
+
+    function calculateCheckoutTotals() {
+      const tier = getSelectedTier();
+      const subtotal = Number(tier.price || 0) * state.checkout.qty;
+      const discount = state.checkout.discountApplied ? subtotal * 0.1 : 0;
+      const total = Math.max(1, subtotal - discount);
+      return { tier, subtotal, discount, total };
+    }
+
+    function renderCheckoutStep() {
+      const body = document.getElementById("ticketModalBody");
+      const titleEl = document.getElementById("ticketModalTitle");
+      const subEl = document.getElementById("ticketModalSubtitle");
+      const { event, qty, discountApplied, step, buyer } = state.checkout;
+      const { tier, subtotal, discount, total } = calculateCheckoutTotals();
+      const tierRemaining = Math.max(0, Number(tier.totalQty || 0) - Number(tier.soldQty || 0));
+
+      const stepperHtml = `
+        <div class="flex items-center justify-between gap-2 pb-2">
+          <div class="flex items-center gap-2 text-xs font-bold ${step >= 1 ? "text-cyan-400" : "text-zinc-500"}">
+            <span class="w-6 h-6 rounded-full flex items-center justify-center ${step >= 1 ? "bg-cyan-500/20 border border-cyan-400" : "bg-zinc-800"}">1</span>
+            <span>Setor</span>
+          </div>
+          <div class="flex-1 h-px ${step >= 2 ? "bg-cyan-500/50" : "bg-zinc-800"}"></div>
+          <div class="flex items-center gap-2 text-xs font-bold ${step >= 2 ? "text-cyan-400" : "text-zinc-500"}">
+            <span class="w-6 h-6 rounded-full flex items-center justify-center ${step >= 2 ? "bg-cyan-500/20 border border-cyan-400" : "bg-zinc-800"}">2</span>
+            <span>Seus Dados</span>
+          </div>
+          <div class="flex-1 h-px ${step >= 3 ? "bg-emerald-500/50" : "bg-zinc-800"}"></div>
+          <div class="flex items-center gap-2 text-xs font-bold ${step >= 3 ? "text-emerald-400" : "text-zinc-500"}">
+            <span class="w-6 h-6 rounded-full flex items-center justify-center ${step >= 3 ? "bg-emerald-500/20 border border-emerald-400" : "bg-zinc-800"}">3</span>
+            <span>Pagamento</span>
+          </div>
+        </div>
+      `;
+
+      if (step === 1) {
+        titleEl.textContent = "1. Escolha seus Ingressos";
+        subEl.textContent = `${event.title} • ${event.date}`;
+
+        body.innerHTML = `
+          ${stepperHtml}
+          <div class="p-3.5 rounded-2xl bg-zinc-950 border border-zinc-800 flex items-center gap-3.5">
+            <img
+              src="${escapeHtml(event.image || "")}"
+              onerror="this.onerror=null;this.src='https://placehold.co/200x200/18181f/a855f7?text=Evento';"
+              alt="${escapeHtml(event.title)}"
+              class="w-14 h-14 rounded-xl object-cover shrink-0"
+            />
+            <div class="min-w-0">
+              <h4 class="font-display font-bold text-white text-sm truncate">${escapeHtml(event.title)}</h4>
+              <p class="text-xs text-cyan-400 mt-0.5">${escapeHtml(event.date)}</p>
+              <p class="text-xs text-zinc-400 truncate">${escapeHtml([event.venue, event.city].filter(Boolean).join(" • "))}</p>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">Setores e Lotes Disponíveis</label>
+            ${(event.tiers || []).map(t => {
+              const rem = Math.max(0, Number(t.totalQty || 0) - Number(t.soldQty || 0));
+              const isSelected = t.id === tier.id;
+              const disabled = rem <= 0;
+              return `
+                <button
+                  type="button"
+                  ${disabled ? "disabled" : ""}
+                  onclick="selectTicketTier('${escapeHtml(t.id)}')"
+                  class="w-full p-3.5 rounded-xl border text-left flex items-center justify-between gap-3 transition-all ${disabled ? "opacity-45 cursor-not-allowed bg-zinc-950 border-zinc-800" : isSelected ? "bg-purple-500/15 border-purple-500 text-white" : "bg-zinc-950/60 border-zinc-800 text-zinc-300 hover:border-zinc-700"}"
+                >
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="font-bold text-sm">${escapeHtml(t.name)}</span>
+                      <span class="text-[10px] px-2 py-0.5 rounded-md ${disabled ? "bg-red-500/20 text-red-300" : "bg-zinc-800 text-zinc-300"}">
+                        ${disabled ? "Esgotado" : `${rem} rest.`}
+                      </span>
+                    </div>
+                    <span class="text-xs text-zinc-400 block mt-0.5">${escapeHtml(t.desc || "Acesso oficial ao setor")}</span>
+                  </div>
+                  <span class="font-display font-bold text-sm shrink-0">${formatBRL(t.price)}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Quantidade (máx. 6)</label>
+              <div class="flex items-center justify-between bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2">
+                <button type="button" onclick="updateTicketQty(-1)" class="w-8 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold">-</button>
+                <span class="font-display font-bold text-white text-base">${qty}</span>
+                <button type="button" onclick="updateTicketQty(1)" class="w-8 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold">+</button>
+              </div>
+              <span class="text-[11px] text-zinc-500 mt-1 block">Restam ${tierRemaining} neste lote</span>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Cupom Promocional</label>
+              <div class="flex gap-2">
+                <input id="promoInput" type="text" value="${discountApplied ? "VIBE10" : ""}" placeholder="Ex: VIBE10" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white uppercase focus:border-cyan-400 focus:outline-none" />
+                <button type="button" onclick="applyPromoCode()" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-cyan-400 font-bold text-xs shrink-0">
+                  Aplicar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-1.5">
+            <div class="flex justify-between text-xs text-zinc-400">
+              <span>${qty}x ${escapeHtml(tier.name)}</span>
+              <span>${formatBRL(subtotal)}</span>
+            </div>
+            ${discountApplied ? `
+              <div class="flex justify-between text-xs text-emerald-400 font-semibold">
+                <span>Cupom VIBE10 (10% OFF)</span>
+                <span>- ${formatBRL(discount)}</span>
+              </div>
+            ` : ""}
+            <div class="flex items-center justify-between pt-2 border-t border-zinc-800">
+              <span class="text-sm text-zinc-200 font-semibold">Total</span>
+              <span class="font-display text-2xl font-extrabold text-white">${formatBRL(total)}</span>
+            </div>
+          </div>
+
+          <button type="button" onclick="goToCheckoutStep2()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-500 hover:from-purple-500 hover:to-cyan-400 text-white font-bold text-sm shadow-lg shadow-purple-600/25 transition-all">
+            Continuar para Dados do Titular →
+          </button>
+        `;
+      } else if (step === 2) {
+        titleEl.textContent = "2. Dados do Titular (Sem Senha)";
+        subEl.textContent = "Seus dados ficam vinculados ao QR Code para sua segurança na portaria";
+
+        body.innerHTML = `
+          ${stepperHtml}
+          <form id="buyerDataForm" class="space-y-4">
+            <div class="p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-between text-xs">
+              <span class="text-cyan-200 font-medium">${qty}x ${escapeHtml(tier.name)}</span>
+              <span class="font-display font-extrabold text-white text-sm">${formatBRL(total)}</span>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Nome Completo (igual ao RG) *</label>
+              <input id="buyerName" type="text" required value="${escapeHtml(buyer.name)}" placeholder="Ex: Maria Clara Oliveira" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 focus:border-purple-500 focus:outline-none text-sm text-white" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-zinc-300 mb-1.5">CPF (para antifraude) *</label>
+                <input id="buyerCpf" type="text" required maxlength="14" value="${escapeHtml(buyer.cpf)}" placeholder="000.000.000-00" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 focus:border-purple-500 focus:outline-none text-sm text-white font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-zinc-300 mb-1.5">WhatsApp *</label>
+                <input id="buyerWhatsapp" type="tel" required maxlength="15" value="${escapeHtml(buyer.whatsapp)}" placeholder="(91) 99999-9999" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 focus:border-purple-500 focus:outline-none text-sm text-white" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-zinc-300 mb-1.5">E-mail para receber o ingresso *</label>
+                <input id="buyerEmail" type="email" required value="${escapeHtml(buyer.email)}" placeholder="voce@email.com" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 focus:border-purple-500 focus:outline-none text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Confirmar E-mail *</label>
+                <input id="buyerEmailConfirm" type="email" required value="${escapeHtml(buyer.emailConfirm)}" placeholder="Repita seu e-mail" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 focus:border-purple-500 focus:outline-none text-sm text-white" />
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-white flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                  Pagamento Seguro InfinitePay
+                </span>
+                <span class="text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold">PIX Taxa 0% + Cartão 12x</span>
+              </div>
+              <p class="text-[11px] text-zinc-400 leading-relaxed">
+                Ao clicar no botão abaixo, você será levado automaticamente para a <strong>página oficial de pagamento da InfinitePay</strong> para pagar com <strong>PIX (taxa 0%)</strong> ou <strong>Cartão em até 12x</strong>. Assim que aprovado, você volta com seus QR Codes liberados.
+              </p>
+            </div>
+
+            <div class="flex items-center gap-3 pt-1">
+              <button type="button" onclick="stateBackToStep1()" class="px-4 py-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold">
+                ← Voltar
+              </button>
+              <button id="payInfinitePayBtn" type="submit" class="flex-1 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-zinc-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition-all">
+                🔒 Pagar ${formatBRL(total)} com InfinitePay
+              </button>
+            </div>
+          </form>
+        `;
+
+        const cpfInput = document.getElementById("buyerCpf");
+        const phoneInput = document.getElementById("buyerWhatsapp");
+        cpfInput.addEventListener("input", (e) => { e.target.value = maskCPF(e.target.value); });
+        phoneInput.addEventListener("input", (e) => { e.target.value = maskPhone(e.target.value); });
+
+        document.getElementById("buyerDataForm").addEventListener("submit", handleCreateInfinitePayOrder);
+      }
+    }
+
+    /**
+     * Chama a API gratuita (/api/create-checkout) e redireciona o cliente direto
+     * para a página oficial de pagamento da InfinitePay (PIX 0% + Cartão até 12x).
+     */
+    async function handleCreateInfinitePayOrder(e) {
+      e.preventDefault();
+      const name = document.getElementById("buyerName").value.trim();
+      const cpf = document.getElementById("buyerCpf").value.trim();
+      const whatsapp = document.getElementById("buyerWhatsapp").value.trim();
+      const email = document.getElementById("buyerEmail").value.trim().toLowerCase();
+      const emailConfirm = document.getElementById("buyerEmailConfirm").value.trim().toLowerCase();
+
+      if (name.split(" ").filter(Boolean).length < 2) {
+        showToast("Informe seu nome e sobrenome completo.", "warning");
+        return;
+      }
+      if (!isValidCPF(cpf)) {
+        showToast("CPF inválido. Verifique os 11 dígitos.", "error");
+        return;
+      }
+      if (email !== emailConfirm) {
+        showToast("Os e-mails informados não coincidem.", "error");
+        return;
+      }
+
+      state.checkout.buyer = { name, cpf, whatsapp, email, emailConfirm };
+      const { event, qty, discountApplied } = state.checkout;
+      const { tier, total } = calculateCheckoutTotals();
+
+      const btn = document.getElementById("payInfinitePayBtn");
+      btn.disabled = true;
+      btn.textContent = "Abrindo página da InfinitePay...";
+
+      const returnUrl = `${window.location.origin}${window.location.pathname}`;
+
+      try {
+        const res = await fetch("/api/create-checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            eventId: event.id,
+            tierId: tier.id,
+            quantity: qty,
+            couponCode: discountApplied ? "VIBE10" : null,
+            buyer: {
+              name,
+              cpf: cpf.replace(/\D/g, ""),
+              email,
+              phone: whatsapp.replace(/\D/g, "")
+            },
+            returnUrl
+          })
+        });
+
+        let data = {};
+        try { data = await res.json(); } catch (_) { data = {}; }
+
+        if (res.ok && data.checkoutUrl) {
+          showToast("Redirecionando para o pagamento seguro na InfinitePay...", "success");
+          window.location.href = data.checkoutUrl;
+          return;
+        }
+
+        throw new Error(
+          data.error ||
+          "A rota /api/create-checkout ainda não está publicada na Vercel (plano grátis)."
+        );
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = `🔒 Pagar ${formatBRL(total)} com InfinitePay`;
+        renderInfinitePaySetupNotice(err.message, total);
+      }
+    }
+
+    function renderInfinitePaySetupNotice(errorDetail, total) {
+      state.checkout.step = 3;
+      const body = document.getElementById("ticketModalBody");
+      const titleEl = document.getElementById("ticketModalTitle");
+      const subEl = document.getElementById("ticketModalSubtitle");
+      titleEl.textContent = "Conectar Página da InfinitePay";
+      subEl.textContent = `Valor do pedido: ${formatBRL(total)}`;
+
+      body.innerHTML = `
+        <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-2">
+          <p class="text-xs font-bold text-amber-300">⚠️ Servidor gratuito da Vercel ainda não publicado ou chave ausente</p>
+          <p class="text-xs text-zinc-300 leading-relaxed">
+            Para levar o cliente direto para a página oficial da <strong>InfinitePay (PIX + Cartão 12x)</strong>, certifique-se de publicar esta pasta na <strong>Vercel (100% grátis)</strong> e salvar sua <strong>InfiniteTag + API Key</strong> na aba <strong>⚙️ Configurar InfinitePay</strong> do Painel do Dono.
+          </p>
+          <p class="text-[11px] text-zinc-400 font-mono bg-zinc-950/80 p-2.5 rounded-xl border border-zinc-800 break-words">
+            Detalhe: ${escapeHtml(errorDetail)}
+          </p>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button type="button" onclick="goToCheckoutStep2()" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold">
+            ← Voltar
+          </button>
+          <button type="button" onclick="closeModal('ticketModal')" class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold">
+            Entendi
+          </button>
+        </div>
+      `;
+    }
+
+    /**
+     * Cartão visual de um ingresso digital com QR Code anti-fraude
+     */
+    function buildTicketCardHtml(ticket, qrDomId) {
+      const colorMap = {
+        blue: "bg-blue-500/20 text-blue-300 border-blue-500/30",
+        purple: "bg-purple-500/20 text-purple-300 border-purple-500/30",
+        amber: "bg-amber-500/20 text-amber-300 border-amber-500/30"
+      };
+      const tierBadgeClass = colorMap[ticket.tierColor] || colorMap.purple;
+      const statusBadge = ticket.status === "used"
+        ? `<span class="px-2 py-0.5 rounded bg-zinc-700 text-zinc-300 text-[10px] font-bold uppercase">Utilizado</span>`
+        : ticket.status === "cancelled"
+        ? `<span class="px-2 py-0.5 rounded bg-red-500/20 text-red-300 text-[10px] font-bold uppercase">Cancelado</span>`
+        : `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold uppercase">● Válido p/ Portaria</span>`;
+
+      return `
+        <div class="p-4 sm:p-5 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-4">
+          <div class="flex flex-col sm:flex-row items-center gap-4">
+            <div class="p-2.5 rounded-xl bg-white shrink-0">
+              <div id="${escapeHtml(qrDomId)}" class="qr-box"></div>
+            </div>
+            <div class="flex-1 min-w-0 text-center sm:text-left space-y-1.5">
+              <div class="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
+                <span class="px-2 py-0.5 rounded border text-[10px] font-bold uppercase ${tierBadgeClass}">
+                  ${escapeHtml(ticket.tierName || "Ingresso")}
+                </span>
+                ${statusBadge}
+              </div>
+              <h4 class="font-display font-bold text-white text-base truncate">${escapeHtml(ticket.eventTitle || "Evento Oficial")}</h4>
+              <p class="text-xs text-cyan-400">${escapeHtml(ticket.eventDate || "")}</p>
+              <p class="text-xs text-zinc-400 truncate">${escapeHtml(ticket.eventVenue || "")}</p>
+              <div class="pt-1 text-[11px] text-zinc-400">
+                Titular: <strong class="text-white">${escapeHtml(ticket.holderName || "")}</strong> • CPF: <span class="font-mono">${escapeHtml(ticket.maskedCpf || "")}</span>
+              </div>
+              <div class="text-[10px] font-mono text-zinc-500 truncate">
+                ID: ${escapeHtml(ticket.id || "")}
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-2">
+            <button type="button" onclick="copyTextSafe('${escapeHtml(ticket.qrToken || "")}', 'Token do ingresso')" class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-xs font-semibold">
+              Copiar Código
+            </button>
+            <button type="button" onclick="downloadTicketPass('${escapeHtml(ticket.id)}', '${escapeHtml(qrDomId)}')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-500 hover:from-purple-500 hover:to-cyan-400 text-white text-xs font-bold">
+              ⬇ Baixar Ingresso (PNG)
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * Tela de sucesso após confirmação real da InfinitePay (/api/confirm-return)
+     */
+    function renderTicketsSuccessScreen(tickets, orderNsu, totalPaid, meta = {}) {
+      const titleEl = document.getElementById("ticketModalTitle");
+      const subEl = document.getElementById("ticketModalSubtitle");
+      const body = document.getElementById("ticketModalBody");
+
+      titleEl.textContent = "🎉 Ingressos Liberados!";
+      subEl.textContent = `Pedido #${orderNsu} confirmado pela InfinitePay`;
+
+      const methodLabel = meta.paymentMethod === "credit_card"
+        ? `💳 Cartão de Crédito (${Number(meta.installments || 1)}x)`
+        : meta.paymentMethod === "pix"
+        ? "⚡ PIX Taxa 0%"
+        : "✓ InfinitePay Aprovado";
+
+      body.innerHTML = `
+        <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-extrabold text-emerald-300 block">Pagamento Confirmado • ${escapeHtml(methodLabel)}</span>
+            <span class="text-[11px] text-zinc-300">Total pago: <strong class="text-white">${formatBRL(totalPaid)}</strong></span>
+          </div>
+          ${meta.receiptUrl ? `
+            <a href="${escapeHtml(meta.receiptUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 text-xs font-bold">
+              Comprovante ↗
+            </a>
+          ` : ""}
+        </div>
+
+        <div class="space-y-3">
+          ${tickets.map((t, idx) => buildTicketCardHtml(t, `success-qr-${idx}`)).join("")}
+        </div>
+
+        <button type="button" onclick="closeModal('ticketModal')" class="w-full py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold">
+          Fechar
+        </button>
+      `;
+
+      requestAnimationFrame(() => {
+        tickets.forEach((t, idx) => mountQrCode(`success-qr-${idx}`, t.qrToken));
+      });
+    }
+
+    function mountQrCode(domId, text) {
+      const el = document.getElementById(domId);
+      if (!el || typeof QRCode === "undefined") return;
+      el.innerHTML = "";
+      new QRCode(el, {
+        text: text,
+        width: 132,
+        height: 132,
+        colorDark: "#09090b",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+
+    function downloadTicketPass(ticketId, qrDomId) {
+      const ticket = state.myTickets.find(t => t.id === ticketId);
+      const qrContainer = document.getElementById(qrDomId);
+      if (!ticket || !qrContainer) return;
+
+      const qrCanvas = qrContainer.querySelector("canvas");
+      const qrImg = qrContainer.querySelector("img");
+
+      const canvas = document.createElement("canvas");
+      canvas.width = 720;
+      canvas.height = 1040;
+      const ctx = canvas.getContext("2d");
+
+      const grad = ctx.createLinearGradient(0, 0, 720, 1040);
+      grad.addColorStop(0, "#09090b");
+      grad.addColorStop(0.5, "#171126");
+      grad.addColorStop(1, "#09090b");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 720, 1040);
+
+      const topGrad = ctx.createLinearGradient(0, 0, 720, 0);
+      topGrad.addColorStop(0, "#9333ea");
+      topGrad.addColorStop(1, "#06b6d4");
+      ctx.fillStyle = topGrad;
+      ctx.fillRect(0, 0, 720, 16);
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "bold 22px Inter, sans-serif";
+      ctx.fillText("PULSEVIBE • INGRESSO DIGITAL OFICIAL", 54, 82);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 38px Inter, sans-serif";
+      ctx.fillText((ticket.eventTitle || "").slice(0, 32), 54, 145);
+
+      ctx.fillStyle = "#a1a1aa";
+      ctx.font = "500 22px Inter, sans-serif";
+      ctx.fillText(ticket.eventDate || "", 54, 190);
+      ctx.fillText((ticket.eventVenue || "").slice(0, 44), 54, 224);
+
+      ctx.fillStyle = "rgba(168, 85, 247, 0.25)";
+      ctx.fillRect(54, 255, 612, 58);
+      ctx.fillStyle = "#e9d5ff";
+      ctx.font = "bold 24px Inter, sans-serif";
+      ctx.fillText(`SETOR: ${(ticket.tierName || "").toUpperCase()}`, 76, 293);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(190, 360, 340, 340);
+      if (qrCanvas) {
+        ctx.drawImage(qrCanvas, 215, 385, 290, 290);
+      } else if (qrImg) {
+        ctx.drawImage(qrImg, 215, 385, 290, 290);
+      }
+
+      ctx.fillStyle = "#a1a1aa";
+      ctx.font = "bold 18px Inter, sans-serif";
+      ctx.fillText("TITULAR", 54, 775);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 28px Inter, sans-serif";
+      ctx.fillText(ticket.holderName || "", 54, 815);
+
+      ctx.fillStyle = "#a1a1aa";
+      ctx.font = "500 22px monospace";
+      ctx.fillText(`CPF: ${ticket.maskedCpf}   •   ID: ${ticket.id}`, 54, 860);
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "bold 18px monospace";
+      ctx.fillText(ticket.qrToken || "", 54, 920);
+
+      ctx.fillStyle = "#71717a";
+      ctx.font = "16px Inter, sans-serif";
+      ctx.fillText("Uso único • Protegido por assinatura criptográfica anti-fraude.", 54, 985);
+
+      const link = document.createElement("a");
+      link.download = `Ingresso-PulseVibe-${ticket.id}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      showToast("Imagem do ingresso salva no seu dispositivo!", "success");
+    }
+
+    /**
+     * =========================================================================
+     * 7. RETORNO DA INFINITEPAY (?order_nsu=...&slug=...&transaction_nsu=...)
+     * =========================================================================
+     */
+    async function checkInfinitePayReturnParams() {
+      const params = new URLSearchParams(window.location.search);
+      const orderNsu = params.get("order_nsu");
+      const slug = params.get("slug");
+      const transactionNsu = params.get("transaction_nsu");
+      const receiptUrl = params.get("receipt_url");
+
+      if (!orderNsu || !slug || !transactionNsu) return;
+
+      openModal("ticketModal");
+      document.getElementById("ticketModalTitle").textContent = "Confirmando Pagamento...";
+      document.getElementById("ticketModalSubtitle").textContent = "Validando diretamente na InfinitePay";
+      document.getElementById("ticketModalBody").innerHTML = `
+        <div class="text-center py-8 space-y-4">
+          <div class="w-12 h-12 rounded-full border-4 border-cyan-500/30 border-t-cyan-400 animate-spin mx-auto"></div>
+          <p class="text-sm text-zinc-300">Verificando transação <strong>#${escapeHtml(orderNsu)}</strong> junto à InfinitePay...</p>
+        </div>
+      `;
+
+      try {
+        const res = await fetch("/api/confirm-return", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            order_nsu: orderNsu,
+            slug,
+            transaction_nsu: transactionNsu,
+            receipt_url: receiptUrl
+          })
+        });
+        const data = await res.json();
+
+        if (res.ok && data.paid && Array.isArray(data.tickets)) {
+          data.tickets.forEach(t => {
+            if (!state.myTickets.some(existing => existing.id === t.id)) {
+              state.myTickets.unshift(t);
+            }
+          });
+          updateMyTicketsBadge();
+          renderTicketsSuccessScreen(data.tickets, orderNsu, data.totalPaid || 0, {
+            paymentMethod: data.paymentMethod || null,
+            installments: data.installments || 1,
+            receiptUrl: data.receiptUrl || receiptUrl || null
+          });
+          window.history.replaceState({}, document.title, window.location.pathname);
+          showToast("🎉 Pagamento confirmado pela InfinitePay! Ingressos liberados.", "success");
+        } else {
+          throw new Error(data.message || "Pagamento ainda em processamento.");
+        }
+      } catch (err) {
+        document.getElementById("ticketModalBody").innerHTML = `
+          <div class="text-center py-6 space-y-3">
+            <div class="text-3xl">⏳</div>
+            <h4 class="font-display font-bold text-white">Confirmação pendente</h4>
+            <p class="text-xs text-zinc-400">${escapeHtml(err.message)}</p>
+            <button type="button" onclick="closeModal('ticketModal')" class="px-5 py-2.5 rounded-xl bg-zinc-800 text-white text-xs font-bold">Fechar</button>
+          </div>
+        `;
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 8. ÁREA "MEUS INGRESSOS" (LINK MÁGICO SEM SENHA)
+     * =========================================================================
+     */
+    function updateMyTicketsBadge() {
+      const badge = document.getElementById("myTicketsBadge");
+      if (!badge) return;
+      if (state.myTickets.length > 0) {
+        badge.textContent = state.myTickets.length;
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+    }
+
+    function openMyTicketsModal() {
+      renderMyTicketsModal();
+      openModal("myTicketsModal");
+    }
+
+    function renderMyTicketsModal() {
+      const body = document.getElementById("myTicketsModalBody");
+      const userEmail = state.currentUser?.email;
+
+      body.innerHTML = `
+        <div class="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-3">
+          ${userEmail ? `
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <span class="text-[11px] uppercase tracking-wider text-emerald-400 font-bold block">Sessão Verificada</span>
+                <span class="text-sm text-white font-semibold">${escapeHtml(userEmail)}</span>
+              </div>
+              <button type="button" onclick="logoutCurrentUser()" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300 font-semibold">
+                Sair
+              </button>
+            </div>
+          ` : `
+            <div>
+              <h4 class="text-sm font-bold text-white">Comprou em outro aparelho?</h4>
+              <p class="text-xs text-zinc-400 mt-0.5">Digite o e-mail usado na compra e enviamos um <strong>Link Mágico</strong> sem senha para abrir seus ingressos.</p>
+            </div>
+            <form id="magicLinkForm" class="flex flex-col sm:flex-row gap-2.5">
+              <input id="magicLinkEmailInput" type="email" required placeholder="seu@email.com" class="flex-1 px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-cyan-400 focus:outline-none text-sm text-white" />
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-extrabold text-xs shrink-0">
+                Enviar Link Mágico
+              </button>
+            </form>
+          `}
+        </div>
+
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-400">
+              Ingressos Disponíveis (${state.myTickets.length})
+            </h4>
+          </div>
+
+          ${state.myTickets.length === 0 ? `
+            <div class="text-center py-10 px-4 rounded-2xl bg-zinc-950/60 border border-zinc-800/80 space-y-2">
+              <div class="text-3xl">🎟️</div>
+              <p class="text-sm font-semibold text-zinc-200">Nenhum ingresso nesta sessão ainda.</p>
+              <p class="text-xs text-zinc-500">Compre um evento na vitrine ou use o Link Mágico acima com o e-mail da sua compra.</p>
+            </div>
+          ` : state.myTickets.map((t, idx) => buildTicketCardHtml(t, `my-ticket-qr-${idx}`)).join("")}
+        </div>
+      `;
+
+      const form = document.getElementById("magicLinkForm");
+      if (form) {
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const email = document.getElementById("magicLinkEmailInput").value.trim().toLowerCase();
+          if (!email) return;
+          try {
+            const actionCodeSettings = {
+              url: `${window.location.origin}${window.location.pathname}?magicEmail=${encodeURIComponent(email)}`,
+              handleCodeInApp: true
+            };
+            await sendSignInLinkToEmail(auth, email, actionCodeSettings);
+            showToast(`✨ Link Mágico enviado para ${email}! Verifique sua caixa de entrada.`, "success");
+          } catch (err) {
+            console.warn("Magic Link Auth:", err.code);
+            showToast("Ative 'Link de e-mail (sem senha)' em Firebase Auth > Sign-in method para enviar links reais.", "warning");
+          }
+        });
+      }
+
+      requestAnimationFrame(() => {
+        state.myTickets.forEach((t, idx) => mountQrCode(`my-ticket-qr-${idx}`, t.qrToken));
+      });
+    }
+
+    function checkIncomingMagicLink() {
+      if (isSignInWithEmailLink(auth, window.location.href)) {
+        const params = new URLSearchParams(window.location.search);
+        const prefilledEmail = params.get("magicEmail") || "";
+        document.getElementById("magicLinkConfirmEmail").value = prefilledEmail;
+        openModal("magicLinkModal");
+      }
+    }
+
+    async function completeMagicLinkSignIn() {
+      const email = document.getElementById("magicLinkConfirmEmail").value.trim().toLowerCase();
+      if (!email) {
+        showToast("Digite seu e-mail para confirmar.", "warning");
+        return;
+      }
+      try {
+        const cred = await signInWithEmailLink(auth, email, window.location.href);
+        closeModal("magicLinkModal");
+        window.history.replaceState({}, document.title, window.location.pathname);
+        showToast("Acesso liberado! Carregando seus ingressos...", "success");
+        await loadTicketsForAuthenticatedUser(cred.user);
+        openMyTicketsModal();
+      } catch (err) {
+        showToast("Link expirado ou inválido. Solicite um novo Link Mágico.", "error");
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 9. DETALHES, SALVOS, FILTROS E CONTAGEM REGRESSIVA
+     * =========================================================================
+     */
+    function openDetailsModal(id) {
+      const ev = state.events.find(item => item.id === id);
+      if (!ev) return;
+
+      const minPrice = getLowestPrice(ev);
+      const remaining = getTotalRemaining(ev);
+      const content = document.getElementById("detailsModalContent");
+      content.innerHTML = `
+        <div class="relative h-60 sm:h-72 bg-zinc-950">
+          <img
+            src="${escapeHtml(ev.image || "")}"
+            onerror="this.onerror=null;this.src='https://placehold.co/800x500/18181f/a855f7?text=${encodeURIComponent(ev.title || "Evento")}';"
+            alt="${escapeHtml(ev.title)}"
+            class="w-full h-full object-cover"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-zinc-900 via-zinc-900/40 to-transparent"></div>
+          <div class="absolute bottom-4 left-6 right-6">
+            <span class="px-3 py-1 rounded-full bg-purple-600 text-white text-xs font-bold uppercase tracking-wider">
+              ${escapeHtml(ev.category || "Evento")}
+            </span>
+            <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-2">${escapeHtml(ev.title)}</h2>
+          </div>
+        </div>
+
+        <div class="p-6 space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-zinc-950/70 border border-zinc-800">
+            <div>
+              <span class="text-xs text-zinc-400 block">Data e Horário</span>
+              <span class="text-sm font-semibold text-cyan-400">${escapeHtml(ev.date || "Em breve")}</span>
+            </div>
+            <div>
+              <span class="text-xs text-zinc-400 block">Localização</span>
+              <span class="text-sm font-semibold text-white">${escapeHtml([ev.venue, ev.city].filter(Boolean).join(" — "))}</span>
+            </div>
+          </div>
+
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Sobre o Evento</h4>
+            <p class="text-zinc-300 text-sm leading-relaxed">${escapeHtml(ev.description || "")}</p>
+          </div>
+
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2.5">Line-up Confirmado</h4>
+            <div class="flex flex-wrap gap-2">
+              ${(ev.lineup || []).map(artist => `
+                <span class="px-3.5 py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs font-semibold">
+                  🎤 ${escapeHtml(artist)}
+                </span>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-zinc-800 flex items-center justify-between gap-4">
+            <div>
+              <span class="text-xs text-zinc-400 block">A partir de</span>
+              <span class="font-display text-2xl font-extrabold text-white">${formatBRL(minPrice)}</span>
+            </div>
+            <button
+              type="button"
+              ${remaining <= 0 ? "disabled" : ""}
+              onclick="closeModal('detailsModal'); openTicketModal('${escapeHtml(ev.id)}');"
+              class="px-6 py-3 rounded-xl ${remaining <= 0 ? "bg-zinc-800 text-zinc-500 cursor-not-allowed" : "bg-gradient-to-r from-purple-600 to-cyan-500 hover:from-purple-500 hover:to-cyan-400 text-white shadow-lg shadow-purple-600/25"} font-bold text-sm"
+            >
+              ${remaining <= 0 ? "Esgotado" : "Comprar Ingresso"}
+            </button>
+          </div>
+        </div>
+      `;
+      openModal("detailsModal");
+    }
+
+    function toggleSaveEvent(id) {
+      if (state.savedEventIds.has(id)) {
+        state.savedEventIds.delete(id);
+        showToast("Evento removido dos salvos.", "info");
+      } else {
+        state.savedEventIds.add(id);
+        showToast("♥ Evento adicionado aos seus salvos!", "pink");
+      }
+      document.getElementById("savedCountBadge").textContent = state.savedEventIds.size;
+      renderEvents();
+    }
+
+    function renderSavedModal() {
+      const body = document.getElementById("savedModalBody");
+      const savedList = state.events.filter(ev => state.savedEventIds.has(ev.id));
+
+      if (savedList.length === 0) {
+        body.innerHTML = `
+          <div class="text-center py-8 space-y-2">
+            <p class="text-zinc-300 font-semibold text-sm">Você ainda não salvou nenhum evento.</p>
+            <p class="text-zinc-500 text-xs">Clique no coração nos cards para guardar suas festas favoritas.</p>
+          </div>
+        `;
+        return;
+      }
+
+      body.innerHTML = savedList.map(ev => `
+        <div class="p-3.5 rounded-2xl bg-zinc-950 border border-zinc-800 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h4 class="font-bold text-white text-sm truncate">${escapeHtml(ev.title)}</h4>
+            <p class="text-xs text-cyan-400">${escapeHtml(ev.date || "")}</p>
+            <p class="text-xs text-zinc-400 truncate">${escapeHtml(ev.city || "")}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="closeModal('savedModal'); openTicketModal('${escapeHtml(ev.id)}');" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold">
+              Ingresso
+            </button>
+            <button type="button" onclick="toggleSaveEvent('${escapeHtml(ev.id)}'); renderSavedModal();" class="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 text-xs">
+              ✕
+            </button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function resetAllFilters() {
+      state.filters = { category: "all", city: "all", search: "" };
+      document.getElementById("searchInput").value = "";
+      document.getElementById("cityFilter").value = "all";
+      document.querySelectorAll(".cat-pill").forEach(btn => {
+        const isAll = btn.dataset.category === "all";
+        btn.className = isAll
+          ? "cat-pill active px-4 py-2 rounded-xl text-sm font-semibold bg-white text-zinc-950 transition-all shrink-0"
+          : "cat-pill px-4 py-2 rounded-xl text-sm font-medium bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800 transition-all shrink-0";
+      });
+      renderEvents();
+    }
+
+    function refreshCountdownTick() {
+      const wrapper = document.getElementById("countdownWrapper");
+      const labelEl = document.getElementById("countdownLabel");
+      const featured = getFeaturedEvent();
+
+      if (!featured || !featured.dateIso) {
+        if (wrapper) wrapper.classList.add("hidden");
+        return;
+      }
+
+      const targetMs = new Date(featured.dateIso).getTime();
+      if (isNaN(targetMs)) {
+        if (wrapper) wrapper.classList.add("hidden");
+        return;
+      }
+
+      if (wrapper) wrapper.classList.remove("hidden");
+      const totalSeconds = Math.max(0, Math.floor((targetMs - Date.now()) / 1000));
+      if (labelEl) {
+        labelEl.textContent = totalSeconds > 0
+          ? `Contagem regressiva para ${featured.title}:`
+          : `${featured.title} já começou!`;
+      }
+
+      document.getElementById("cd-days").textContent = String(Math.floor(totalSeconds / 86400)).padStart(2, "0");
+      document.getElementById("cd-hours").textContent = String(Math.floor((totalSeconds % 86400) / 3600)).padStart(2, "0");
+      document.getElementById("cd-mins").textContent = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, "0");
+      document.getElementById("cd-secs").textContent = String(totalSeconds % 60).padStart(2, "0");
+    }
+
+    function startCountdown() {
+      refreshCountdownTick();
+      setInterval(refreshCountdownTick, 1000);
+    }
+
+    /**
+     * =========================================================================
+     * 10. EXPOR FUNÇÕES GLOBAIS E INICIALIZAÇÃO
+     * =========================================================================
+     */
+    window.openModal = openModal;
+    window.closeModal = closeModal;
+    window.openDetailsModal = openDetailsModal;
+    window.openTicketModal = openTicketModal;
+    window.openMyTicketsModal = openMyTicketsModal;
+    window.toggleSaveEvent = toggleSaveEvent;
+    window.renderSavedModal = renderSavedModal;
+    window.resetAllFilters = resetAllFilters;
+    window.copyTextSafe = copyTextSafe;
+    window.downloadTicketPass = downloadTicketPass;
+    window.completeMagicLinkSignIn = completeMagicLinkSignIn;
+    window.showToast = showToast;
+
+    window.openFeaturedEventCheckout = () => {
+      const featured = getFeaturedEvent();
+      if (featured) openTicketModal(featured.id);
+    };
+
+    window.selectTicketTier = (tierId) => {
+      state.checkout.tierId = tierId;
+      state.checkout.qty = 1;
+      renderCheckoutStep();
+    };
+
+    window.updateTicketQty = (delta) => {
+      const tier = getSelectedTier();
+      const maxAllowed = Math.min(6, Math.max(1, Number(tier.totalQty || 0) - Number(tier.soldQty || 0)));
+      const next = state.checkout.qty + delta;
+      if (next >= 1 && next <= maxAllowed) {
+        state.checkout.qty = next;
+        renderCheckoutStep();
+      }
+    };
+
+    window.applyPromoCode = () => {
+      const input = document.getElementById("promoInput");
+      if (!input) return;
+      if (input.value.trim().toUpperCase() === "VIBE10") {
+        state.checkout.discountApplied = true;
+        showToast("🎉 Cupom VIBE10 aplicado! 10% OFF.", "success");
+        renderCheckoutStep();
+      } else {
+        showToast("Cupom inválido. Experimente VIBE10.", "info");
+      }
+    };
+
+    window.goToCheckoutStep2 = () => {
+      state.checkout.step = 2;
+      renderCheckoutStep();
+    };
+
+    window.stateBackToStep1 = () => {
+      state.checkout.step = 1;
+      renderCheckoutStep();
+    };
+
+    window.logoutCurrentUser = async () => {
+      try { await signOut(auth); } catch (e) { /* ignore */ }
+      state.currentUser = null;
+      showToast("Sessão encerrada com segurança.", "info");
+      if (!document.getElementById("myTicketsModal").classList.contains("hidden")) {
+        renderMyTicketsModal();
+      }
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+      state.currentUser = user;
+      if (user) {
+        await loadTicketsForAuthenticatedUser(user);
+      }
+    });
+
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("savedCountBadge").textContent = state.savedEventIds.size;
+      startCountdown();
+      initFirestoreListeners();
+      checkIncomingMagicLink();
+      checkInfinitePayReturnParams();
+
+      document.querySelectorAll(".cat-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.filters.category = btn.dataset.category;
+          document.querySelectorAll(".cat-pill").forEach(pill => {
+            pill.className = "cat-pill px-4 py-2 rounded-xl text-sm font-medium bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800 transition-all shrink-0";
+          });
+          btn.className = "cat-pill active px-4 py-2 rounded-xl text-sm font-semibold bg-white text-zinc-950 transition-all shrink-0";
+          renderEvents();
+        });
+      });
+
+      document.getElementById("searchInput").addEventListener("input", (e) => {
+        state.filters.search = e.target.value;
+        renderEvents();
+      });
+
+      document.getElementById("cityFilter").addEventListener("change", (e) => {
+        state.filters.city = e.target.value;
+        renderEvents();
+      });
+
+      document.getElementById("resetFiltersBtn").addEventListener("click", resetAllFilters);
+
+      document.getElementById("openSavedBtn").addEventListener("click", () => {
+        renderSavedModal();
+        openModal("savedModal");
+      });
+
+      document.getElementById("openMyTicketsBtn").addEventListener("click", openMyTicketsModal);
+
+      document.getElementById("newsletterForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const emailInput = document.getElementById("newsletterEmail");
+        if (emailInput.value.trim()) {
+          showToast("✨ Você entrou na Lista VIP! Use o cupom VIBE10.", "success");
+          emailInput.value = "";
+        }
+      });
+
+      ["detailsModal", "ticketModal", "myTicketsModal", "savedModal", "magicLinkModal"].forEach(modalId => {
+        const el = document.getElementById(modalId);
+        el.addEventListener("click", (e) => {
+          if (e.target === el) closeModal(modalId);
+        });
+      });
+    });
+  </script>
+</body>
+</html>
