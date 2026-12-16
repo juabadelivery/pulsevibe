@@ -2,12 +2,14 @@ import * as createCheckout from "./functions/api/create-checkout.js";
 import * as webhook from "./functions/api/webhook.js";
 import * as confirmReturn from "./functions/api/confirm-return.js";
 import * as validateTicket from "./functions/api/validate-ticket.js";
+import * as myTickets from "./functions/api/my-tickets.js";
 
 const API_ROUTES = {
   "/api/create-checkout": createCheckout,
   "/api/webhook": webhook,
   "/api/confirm-return": confirmReturn,
-  "/api/validate-ticket": validateTicket
+  "/api/validate-ticket": validateTicket,
+  "/api/my-tickets": myTickets
 };
 
 export default {
