@@ -57,6 +57,8 @@ export async function onRequestPost({ request, env }) {
     const orderNsu = `PV${Date.now()}${Math.floor(100 + Math.random() * 900)}`;
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
     let unitPriceCents = 0;
+    let feeCents = 0;
+    let totalCents = 0;
     let eventData = null;
     let selectedTier = null;
 
@@ -90,6 +92,13 @@ export async function onRequestPost({ request, env }) {
         unitPrice = unitPrice * 0.9;
       }
       unitPriceCents = Math.max(100, Math.round(unitPrice * 100));
+      const ticketsSubtotalCents = unitPriceCents * qty;
+
+      // Calcula Taxa de Compra/Serviço no servidor (nunca confia no valor do navegador)
+      const feePercent = Math.max(0, Number(eventData.serviceFeePercent || 0));
+      const feeFixed = Math.max(0, Number(eventData.serviceFeeFixed || 0));
+      feeCents = Math.round(ticketsSubtotalCents * (feePercent / 100) + feeFixed * 100 * qty);
+      totalCents = ticketsSubtotalCents + feeCents;
 
       const writes = [
         buildUpdateWrite(auth.projectId, `events/${eventId}`, { tiers }),
@@ -104,7 +113,9 @@ export async function onRequestPost({ request, env }) {
           tierColor: selectedTier.color || "purple",
           quantity: qty,
           unitPriceCents,
-          totalCents: unitPriceCents * qty,
+          ticketsSubtotalCents,
+          feeCents,
+          totalCents,
           buyerName: String(buyer.name).trim(),
           buyerCpf: String(buyer.cpf).replace(/\D/g, ""),
           buyerEmail: String(buyer.email).trim().toLowerCase(),
@@ -130,17 +141,27 @@ export async function onRequestPost({ request, env }) {
 
     const phoneDigits = String(buyer.phone || "").replace(/\D/g, "");
 
+    const ipItems = [
+      {
+        description: `${eventData.title} - ${selectedTier.name}`,
+        quantity: qty,
+        price: unitPriceCents
+      }
+    ];
+
+    if (feeCents > 0) {
+      ipItems.push({
+        description: "Taxa de Serviço",
+        quantity: 1,
+        price: feeCents
+      });
+    }
+
     const ipPayload = {
       handle,
       order_nsu: orderNsu,
       redirect_url: safeRedirectUrl,
-      items: [
-        {
-          description: `${eventData.title} - ${selectedTier.name}`,
-          quantity: qty,
-          price: unitPriceCents
-        }
-      ],
+      items: ipItems,
       customer: {
         name: String(buyer.name).trim(),
         email: String(buyer.email).trim().toLowerCase(),
