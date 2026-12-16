@@ -4,11 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PulseVibe — Eventos, Shows & Bilheteria Oficial</title>
-  <link rel="icon" type="image/png" href="sale.png">
-
+     <link rel="icon" type="image/png" href="sale.png">
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-
+   
   <!-- QRCode.js for real scannable tickets (ready for Android ML Kit scanner) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
@@ -940,10 +939,15 @@
 
     function calculateCheckoutTotals() {
       const tier = getSelectedTier();
-      const subtotal = Number(tier.price || 0) * state.checkout.qty;
+      const qty = state.checkout.qty;
+      const subtotal = Number(tier.price || 0) * qty;
       const discount = state.checkout.discountApplied ? subtotal * 0.1 : 0;
-      const total = Math.max(1, subtotal - discount);
-      return { tier, subtotal, discount, total };
+      const ticketsAfterDiscount = Math.max(0, subtotal - discount);
+      const feePercent = Math.max(0, Number(state.checkout.event?.serviceFeePercent || 0));
+      const feeFixed = Math.max(0, Number(state.checkout.event?.serviceFeeFixed || 0));
+      const feeAmount = Math.round(((ticketsAfterDiscount * (feePercent / 100)) + (feeFixed * qty)) * 100) / 100;
+      const total = Math.max(1, Math.round((ticketsAfterDiscount + feeAmount) * 100) / 100);
+      return { tier, subtotal, discount, feePercent, feeFixed, feeAmount, total };
     }
 
     function renderCheckoutStep() {
@@ -951,18 +955,13 @@
       const titleEl = document.getElementById("ticketModalTitle");
       const subEl = document.getElementById("ticketModalSubtitle");
       const { event, qty, discountApplied, step, buyer } = state.checkout;
-      const { tier, subtotal, discount, total } = calculateCheckoutTotals();
+      const { tier, subtotal, discount, feePercent, feeFixed, feeAmount, total } = calculateCheckoutTotals();
       const tierRemaining = Math.max(0, Number(tier.totalQty || 0) - Number(tier.soldQty || 0));
-
-      const stepperHtml = `
-        <div class="flex items-center justify-between gap-2 pb-2">
-          <div class="flex items-center gap-2 text-xs font-bold ${step >= 1 ? "text-cyan-400" : "text-zinc-500"}">
-            <span class="w-6 h-6 rounded-full flex items-center justify-center ${step >= 1 ? "bg-cyan-500/20 border border-cyan-400" : "bg-zinc-800"}">1</span>
-            <span>Setor</span>
-          </div>
-          <div class="flex-1 h-px ${step >= 2 ? "bg-cyan-500/50" : "bg-zinc-800"}"></div>
-          <div class="flex items-center gap-2 text-xs font-bold ${step >= 2 ? "text-cyan-400" : "text-zinc-500"}">
-            <span class="w-6 h-6 rounded-full flex items-center justify-center ${step >= 2 ? "bg-cyan-500/20 border border-cyan-400" : "bg-zinc-800"}">2</span>
+      const feeLabel = feePercent > 0 && feeFixed > 0
+        ? `Taxa de Serviço (${feePercent}% + ${formatBRL(feeFixed)}/un.)`
+        : feePercent > 0
+        ? `Taxa de Serviço (${feePercent}%)`
+        : `Taxa de Serviço (${formatBRL(feeFixed)}/un.)`;
             <span>Seus Dados</span>
           </div>
           <div class="flex-1 h-px ${step >= 3 ? "bg-emerald-500/50" : "bg-zinc-800"}"></div>
@@ -1054,6 +1053,12 @@
                 <span>- ${formatBRL(discount)}</span>
               </div>
             ` : ""}
+            ${feeAmount > 0 ? `
+              <div class="flex justify-between text-xs text-zinc-300">
+                <span>${escapeHtml(feeLabel)}</span>
+                <span>+ ${formatBRL(feeAmount)}</span>
+              </div>
+            ` : ""}
             <div class="flex items-center justify-between pt-2 border-t border-zinc-800">
               <span class="text-sm text-zinc-200 font-semibold">Total</span>
               <span class="font-display text-2xl font-extrabold text-white">${formatBRL(total)}</span>
@@ -1072,7 +1077,10 @@
           ${stepperHtml}
           <form id="buyerDataForm" class="space-y-4">
             <div class="p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-between text-xs">
-              <span class="text-cyan-200 font-medium">${qty}x ${escapeHtml(tier.name)}</span>
+              <div>
+                <span class="text-cyan-200 font-medium block">${qty}x ${escapeHtml(tier.name)}</span>
+                ${feeAmount > 0 ? `<span class="text-[11px] text-zinc-400">Inclui ${formatBRL(feeAmount)} de taxa de serviço</span>` : ""}
+              </div>
               <span class="font-display font-extrabold text-white text-sm">${formatBRL(total)}</span>
             </div>
 
