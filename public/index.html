@@ -962,6 +962,16 @@
         : feePercent > 0
         ? `Taxa de Serviço (${feePercent}%)`
         : `Taxa de Serviço (${formatBRL(feeFixed)}/un.)`;
+
+      const stepperHtml = `
+        <div class="flex items-center justify-between gap-2 pb-2">
+          <div class="flex items-center gap-2 text-xs font-bold ${step >= 1 ? "text-cyan-400" : "text-zinc-500"}">
+            <span class="w-6 h-6 rounded-full flex items-center justify-center ${step >= 1 ? "bg-cyan-500/20 border border-cyan-400" : "bg-zinc-800"}">1</span>
+            <span>Setor</span>
+          </div>
+          <div class="flex-1 h-px ${step >= 2 ? "bg-cyan-500/50" : "bg-zinc-800"}"></div>
+          <div class="flex items-center gap-2 text-xs font-bold ${step >= 2 ? "text-cyan-400" : "text-zinc-500"}">
+            <span class="w-6 h-6 rounded-full flex items-center justify-center ${step >= 2 ? "bg-cyan-500/20 border border-cyan-400" : "bg-zinc-800"}">2</span>
             <span>Seus Dados</span>
           </div>
           <div class="flex-1 h-px ${step >= 3 ? "bg-emerald-500/50" : "bg-zinc-800"}"></div>
