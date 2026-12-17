@@ -770,7 +770,7 @@
                 🔥 ${escapeHtml(featuredLotLabel)}
               </span>
               <span class="px-3 py-1 rounded-full bg-black/65 backdrop-blur-md text-white text-xs font-semibold border border-white/10">
-                ${remaining > 0 ? `Restam ${remaining} ingressos` : "Esgotado"}
+                ${remaining > 0 ? `Restam ${remaining}` : "Esgotado"}
               </span>
             </div>
 
@@ -791,7 +791,7 @@
                   <span class="font-display text-xl font-extrabold text-white">${formatBRL(minPrice)}</span>
                 </div>
                 <button type="button" ${remaining <= 0 ? "disabled" : ""} onclick="openTicketModal('${escapeHtml(featured.id)}')" class="px-5 py-2.5 rounded-xl ${remaining <= 0 ? "bg-zinc-800 text-zinc-500 cursor-not-allowed" : "bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white shadow-lg shadow-pink-600/25 active:scale-95"} font-bold text-sm transition-all">
-                  ${remaining <= 0 ? "Esgotado" : "Garantir Ingresso"}
+                  ${remaining <= 0 ? "Esgotado" : "Garantir Agora"}
                 </button>
               </div>
             </div>
@@ -1045,7 +1045,7 @@
       `;
 
       if (step === 1) {
-        titleEl.textContent = "1. Escolha seus Ingressos";
+        titleEl.textContent = "1. Escolher Agora";
         subEl.textContent = `${event.title} • ${event.date}`;
 
         body.innerHTML = `
