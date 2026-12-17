@@ -739,6 +739,21 @@
       const cityShort = (featured.city || "").split(",")[0].trim();
       const locationText = [featured.venue, cityShort].filter(Boolean).join(", ");
 
+      // Exibe o lote atual no selo do topo (usa a etiqueta do evento ou identifica o lote ativo nos setores)
+      const featuredLotLabel = (() => {
+        const customBadge = String(featured.badge || "").trim();
+        if (customBadge) return customBadge;
+        const activeTier = (featured.tiers || []).find(
+          t => (Number(t.totalQty || 0) - Number(t.soldQty || 0)) > 0
+        ) || (featured.tiers || [])[0];
+        if (activeTier && activeTier.name) {
+          const match = String(activeTier.name).match(/(\d+º\s*lote|lote\s*\d+|lote\s*promocional|pré-venda)/i);
+          if (match) return match[0];
+          return String(activeTier.name).trim();
+        }
+        return "Evento Oficial";
+      })();
+
       container.innerHTML = `
         <div class="relative rounded-3xl overflow-hidden border border-white/15 shadow-2xl shadow-purple-900/30 bg-zinc-900 group">
           <div class="aspect-[4/3] sm:aspect-[16/11] lg:aspect-[4/4] relative overflow-hidden">
@@ -752,7 +767,7 @@
 
             <div class="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
               <span class="px-3 py-1 rounded-full bg-amber-500/95 text-zinc-950 text-xs font-extrabold uppercase tracking-wider shadow-md">
-                🔥 Evento Oficial
+                🔥 ${escapeHtml(featuredLotLabel)}
               </span>
               <span class="px-3 py-1 rounded-full bg-black/65 backdrop-blur-md text-white text-xs font-semibold border border-white/10">
                 ${remaining > 0 ? `Restam ${remaining} ingressos` : "Esgotado"}
