@@ -5,6 +5,7 @@ import {
   readJsonBody,
   getGoogleAuth,
   getInfinitePayConfig,
+  evaluateCoupon,
   releaseExpiredReservations,
   fsBeginTransaction,
   fsGet,
@@ -15,10 +16,20 @@ import {
   buildUpdateWrite
 } from "../_lib/core.js";
 
+/**
+ * Responde às requisições de preflight CORS (OPTIONS).
+ */
 export function onRequestOptions() {
   return handleOptions();
 }
 
+/**
+ * POST /api/create-checkout
+ * 1. Libera reservas expiradas há mais de 15 min
+ * 2. Reserva estoque do setor atomicamente no Firestore
+ * 3. Valida o cupom promocional e calcula a Taxa de Serviço 100% no servidor
+ * 4. Cria o link oficial de pagamento na InfinitePay (PIX 0% + Cartão até 12x)
+ */
 export async function onRequestPost({ request, env }) {
   try {
     const body = await readJsonBody(request);
@@ -51,18 +62,23 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
-    // Libera reservas expiradas há mais de 15 min
+    // Libera reservas abandonadas há mais de 15 minutos antes de checar disponibilidade
     await releaseExpiredReservations(auth, eventId);
 
     const orderNsu = `PV${Date.now()}${Math.floor(100 + Math.random() * 900)}`;
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
     let unitPriceCents = 0;
+    let ticketsSubtotalCents = 0;
+    let discountCents = 0;
+    let appliedCouponCode = null;
     let feeCents = 0;
     let totalCents = 0;
     let eventData = null;
     let selectedTier = null;
 
-    // Transação atômica para reservar o estoque do lote
+    const cleanCouponInput = couponCode ? String(couponCode).trim() : "";
+
+    // Transação atômica para reservar o estoque do lote (anti-overselling)
     const tx = await fsBeginTransaction(auth);
     try {
       eventData = await fsGet(auth, `events/${eventId}`, tx);
@@ -87,14 +103,23 @@ export async function onRequestPost({ request, env }) {
         reservedQty: Number(selectedTier.reservedQty || 0) + qty
       };
 
-      let unitPrice = Number(selectedTier.price || 0);
-      if (couponCode && String(couponCode).trim().toUpperCase() === "VIBE10") {
-        unitPrice = unitPrice * 0.9;
-      }
-      unitPriceCents = Math.max(100, Math.round(unitPrice * 100));
-      const ticketsSubtotalCents = unitPriceCents * qty;
+      const rawUnitPriceCents = Math.max(100, Math.round(Number(selectedTier.price || 0) * 100));
+      const rawSubtotalCents = rawUnitPriceCents * qty;
 
-      // Calcula Taxa de Compra/Serviço no servidor (nunca confia no valor do navegador)
+      // Valida o cupom promocional direto no servidor (nunca confia no navegador)
+      if (cleanCouponInput) {
+        const couponCheck = await evaluateCoupon(auth, cleanCouponInput, eventId, rawSubtotalCents);
+        if (!couponCheck.valid) {
+          throw new Error(couponCheck.error || "Cupom inválido ou desativado.");
+        }
+        appliedCouponCode = couponCheck.code;
+        discountCents = couponCheck.discountCents;
+      }
+
+      ticketsSubtotalCents = Math.max(100, rawSubtotalCents - discountCents);
+      unitPriceCents = Math.max(100, Math.round(ticketsSubtotalCents / qty));
+
+      // Calcula a Taxa de Compra/Serviço no servidor (percentual + fixa por unidade)
       const feePercent = Math.max(0, Number(eventData.serviceFeePercent || 0));
       const feeFixed = Math.max(0, Number(eventData.serviceFeeFixed || 0));
       feeCents = Math.round(ticketsSubtotalCents * (feePercent / 100) + feeFixed * 100 * qty);
@@ -113,6 +138,8 @@ export async function onRequestPost({ request, env }) {
           tierColor: selectedTier.color || "purple",
           quantity: qty,
           unitPriceCents,
+          couponCode: appliedCouponCode,
+          discountCents,
           ticketsSubtotalCents,
           feeCents,
           totalCents,
@@ -141,14 +168,24 @@ export async function onRequestPost({ request, env }) {
 
     const phoneDigits = String(buyer.phone || "").replace(/\D/g, "");
 
-    const ipItems = [
-      {
-        description: `${eventData.title} - ${selectedTier.name}`,
-        quantity: qty,
-        price: unitPriceCents
-      }
-    ];
+    // Quando há cupom aplicado, envia o subtotal exato em centavos para evitar diferença de arredondamento
+    const ipItems = appliedCouponCode
+      ? [
+          {
+            description: `${qty}x ${eventData.title} - ${selectedTier.name} (Cupom ${appliedCouponCode})`,
+            quantity: 1,
+            price: ticketsSubtotalCents
+          }
+        ]
+      : [
+          {
+            description: `${eventData.title} - ${selectedTier.name}`,
+            quantity: qty,
+            price: unitPriceCents
+          }
+        ];
 
+    // Discrimina a Taxa de Serviço separadamente na tela da InfinitePay quando houver
     if (feeCents > 0) {
       ipItems.push({
         description: "Taxa de Serviço",
@@ -188,7 +225,7 @@ export async function onRequestPost({ request, env }) {
 
     const ipData = await ipResponse.json();
     if (!ipResponse.ok || !ipData.url) {
-      // Devolve a reserva ao estoque se a InfinitePay recusar
+      // Devolve a reserva ao estoque imediatamente se a InfinitePay recusar
       const undoTx = await fsBeginTransaction(auth);
       try {
         const evFresh = await fsGet(auth, `events/${eventId}`, undoTx);
