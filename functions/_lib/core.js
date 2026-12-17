@@ -1,6 +1,7 @@
 const INFINITEPAY_BASE = "https://api.checkout.infinitepay.io";
 
-let cachedToken = { accessToken: null, expiresAt: 0 };
+// Cache em memória do token OAuth2 do Google (evita gerar JWT a cada requisição)
+let cachedToken = { accessToken: null, projectId: null, expiresAt: 0 };
 
 /* ==================== UTILITÁRIOS DE RESPOSTA & CORS ==================== */
 
@@ -53,7 +54,8 @@ function base64UrlEncode(input) {
 }
 
 function pemToArrayBuffer(pem) {
-  const clean = pem
+  const clean = String(pem || "")
+    .replace(/\\n/g, "\n")
     .replace(/-----BEGIN PRIVATE KEY-----/g, "")
     .replace(/-----END PRIVATE KEY-----/g, "")
     .replace(/\s+/g, "");
@@ -111,55 +113,98 @@ export function censorCPF(cpf) {
   return `***.${d.slice(3, 6)}.${d.slice(6, 9)}-**`;
 }
 
-/* ==================== AUTENTICAÇÃO GOOGLE (SERVICE ACCOUNT) ==================== */
-
-function parseServiceAccount(env) {
-  if (!env.FIREBASE_SERVICE_ACCOUNT_JSON) {
-    throw new Error("Variável FIREBASE_SERVICE_ACCOUNT_JSON não configurada no Cloudflare.");
+/**
+ * Formata datas no fuso horário de Brasília/Belém (UTC-3) para evitar deslocamento UTC do Worker.
+ */
+export function formatDateTimeBR(rawDate) {
+  if (!rawDate) return "";
+  const d = rawDate instanceof Date ? rawDate : new Date(rawDate);
+  if (isNaN(d.getTime())) return String(rawDate);
+  try {
+    const parts = new Intl.DateTimeFormat("pt-BR", {
+      timeZone: "America/Belem",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false
+    }).formatToParts(d);
+    const get = (t) => parts.find((p) => p.type === t)?.value || "00";
+    return `${get("day")}/${get("month")}/${get("year")} às ${get("hour")}:${get("minute")}`;
+  } catch {
+    return d.toLocaleString("pt-BR");
   }
-  const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
-  if (sa.private_key) {
-    sa.private_key = sa.private_key.replace(/\\n/g, "\n");
-  }
-  return sa;
 }
 
+/* ==================== AUTENTICAÇÃO GOOGLE (SERVICE ACCOUNT) ==================== */
+
+function getServiceAccountConfig(env) {
+  if (env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+    const parsed = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+    return {
+      projectId: parsed.project_id,
+      clientEmail: parsed.client_email,
+      privateKey: parsed.private_key
+    };
+  }
+  if (env.FIREBASE_PROJECT_ID && env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE_KEY) {
+    return {
+      projectId: env.FIREBASE_PROJECT_ID,
+      clientEmail: env.FIREBASE_CLIENT_EMAIL,
+      privateKey: env.FIREBASE_PRIVATE_KEY
+    };
+  }
+  throw new Error(
+    "Variável FIREBASE_SERVICE_ACCOUNT_JSON não configurada no Cloudflare Workers."
+  );
+}
+
+/**
+ * Gera e armazena em cache o Access Token OAuth2 do Google usando Web Crypto RS256.
+ */
 export async function getGoogleAuth(env) {
-  const sa = parseServiceAccount(env);
+  const sa = getServiceAccountConfig(env);
   const nowSec = Math.floor(Date.now() / 1000);
 
-  if (cachedToken.accessToken && cachedToken.expiresAt > nowSec + 120) {
-    return { accessToken: cachedToken.accessToken, projectId: sa.project_id };
+  if (
+    cachedToken.accessToken &&
+    cachedToken.projectId === sa.projectId &&
+    cachedToken.expiresAt > nowSec + 60
+  ) {
+    return {
+      accessToken: cachedToken.accessToken,
+      projectId: cachedToken.projectId
+    };
   }
 
   const header = base64UrlEncode(JSON.stringify({ alg: "RS256", typ: "JWT" }));
-  const payload = base64UrlEncode(
+  const claimSet = base64UrlEncode(
     JSON.stringify({
-      iss: sa.client_email,
-      sub: sa.client_email,
+      iss: sa.clientEmail,
+      scope: "https://www.googleapis.com/auth/cloud-platform",
       aud: "https://oauth2.googleapis.com/token",
       iat: nowSec,
-      exp: nowSec + 3600,
-      scope:
-        "https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/identitytoolkit"
+      exp: nowSec + 3600
     })
   );
 
-  const signingInput = `${header}.${payload}`;
-  const key = await crypto.subtle.importKey(
+  const signingInput = `${header}.${claimSet}`;
+  const keyBuffer = pemToArrayBuffer(sa.privateKey);
+  const cryptoKey = await crypto.subtle.importKey(
     "pkcs8",
-    pemToArrayBuffer(sa.private_key),
+    keyBuffer,
     { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
     false,
     ["sign"]
   );
 
-  const sigBuf = await crypto.subtle.sign(
+  const signature = await crypto.subtle.sign(
     "RSASSA-PKCS1-v1_5",
-    key,
+    cryptoKey,
     new TextEncoder().encode(signingInput)
   );
-  const jwt = `${signingInput}.${base64UrlEncode(sigBuf)}`;
+  const jwt = `${signingInput}.${base64UrlEncode(signature)}`;
 
   const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
@@ -172,117 +217,117 @@ export async function getGoogleAuth(env) {
 
   const tokenData = await tokenRes.json();
   if (!tokenRes.ok || !tokenData.access_token) {
-    throw new Error(`Falha ao autenticar no Firebase: ${JSON.stringify(tokenData)}`);
+    throw new Error(
+      `Falha ao autenticar no Firebase: ${tokenData.error_description || tokenData.error || tokenRes.status}`
+    );
   }
 
   cachedToken = {
     accessToken: tokenData.access_token,
-    expiresAt: nowSec + Number(tokenData.expires_in || 3600)
+    projectId: sa.projectId,
+    expiresAt: nowSec + Number(tokenData.expires_in || 3500)
   };
 
-  return { accessToken: cachedToken.accessToken, projectId: sa.project_id };
+  return {
+    accessToken: cachedToken.accessToken,
+    projectId: cachedToken.projectId
+  };
 }
 
-/* ==================== FIRESTORE REST API HELPERS ==================== */
+/* ==================== FIRESTORE REST API v1 (TRANSAÇÕES ATÔMICAS) ==================== */
+
+function fsBaseUrl(projectId) {
+  return `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents`;
+}
+
+function fsDocName(projectId, path) {
+  return `projects/${projectId}/databases/(default)/documents/${String(path).replace(/^\/+/, "")}`;
+}
 
 function toFsValue(val) {
-  if (val === null || val === undefined) return { nullValue: null };
-  if (val instanceof Date) return { timestampValue: val.toISOString() };
-  if (typeof val === "boolean") return { booleanValue: val };
+  if (val === null || val === undefined) {
+    return { nullValue: null };
+  }
+  if (typeof val === "boolean") {
+    return { booleanValue: val };
+  }
   if (typeof val === "number") {
+    if (!Number.isFinite(val)) return { integerValue: "0" };
     return Number.isInteger(val) ? { integerValue: String(val) } : { doubleValue: val };
   }
-  if (typeof val === "string") return { stringValue: val };
+  if (val instanceof Date) {
+    return { timestampValue: val.toISOString() };
+  }
   if (Array.isArray(val)) {
-    return { arrayValue: { values: val.map(toFsValue) } };
+    return { arrayValue: { values: val.map((item) => toFsValue(item)) } };
   }
   if (typeof val === "object") {
-    if (val.__fsTimestamp) return { timestampValue: val.__fsTimestamp };
-    const fields = {};
-    for (const [k, v] of Object.entries(val)) {
-      if (v !== undefined) fields[k] = toFsValue(v);
-    }
-    return { mapValue: { fields } };
+    return { mapValue: { fields: toFsFields(val) } };
   }
   return { stringValue: String(val) };
 }
 
-function fromFsValue(fv) {
-  if (!fv || typeof fv !== "object") return null;
-  if ("nullValue" in fv) return null;
-  if ("booleanValue" in fv) return Boolean(fv.booleanValue);
-  if ("integerValue" in fv) return Number(fv.integerValue);
-  if ("doubleValue" in fv) return Number(fv.doubleValue);
-  if ("stringValue" in fv) return fv.stringValue;
-  if ("timestampValue" in fv) return fv.timestampValue;
-  if ("arrayValue" in fv) {
-    return (fv.arrayValue.values || []).map(fromFsValue);
+function toFsFields(obj) {
+  const fields = {};
+  for (const [k, v] of Object.entries(obj || {})) {
+    if (v !== undefined) {
+      fields[k] = toFsValue(v);
+    }
   }
-  if ("mapValue" in fv) {
+  return fields;
+}
+
+function fromFsValue(v) {
+  if (!v || typeof v !== "object") return null;
+  if ("nullValue" in v) return null;
+  if ("booleanValue" in v) return Boolean(v.booleanValue);
+  if ("integerValue" in v) return Number(v.integerValue);
+  if ("doubleValue" in v) return Number(v.doubleValue);
+  if ("stringValue" in v) return v.stringValue;
+  if ("timestampValue" in v) return v.timestampValue;
+  if ("arrayValue" in v) {
+    return (v.arrayValue.values || []).map((item) => fromFsValue(item));
+  }
+  if ("mapValue" in v) {
     const out = {};
-    for (const [k, v] of Object.entries(fv.mapValue.fields || {})) {
-      out[k] = fromFsValue(v);
+    for (const [k, val] of Object.entries(v.mapValue.fields || {})) {
+      out[k] = fromFsValue(val);
     }
     return out;
   }
   return null;
 }
 
-export function toFsFields(obj) {
-  const fields = {};
-  for (const [k, v] of Object.entries(obj || {})) {
-    if (v !== undefined) fields[k] = toFsValue(v);
+function fromFsDoc(doc) {
+  if (!doc) return null;
+  const out = {};
+  for (const [k, val] of Object.entries(doc.fields || {})) {
+    out[k] = fromFsValue(val);
   }
-  return fields;
-}
-
-export function fromFsDoc(doc) {
-  if (!doc || !doc.name) return null;
-  const out = { _id: doc.name.split("/").pop(), _name: doc.name };
-  for (const [k, v] of Object.entries(doc.fields || {})) {
-    out[k] = fromFsValue(v);
+  if (doc.name) {
+    const segs = doc.name.split("/");
+    out._id = segs[segs.length - 1];
   }
   return out;
 }
 
-export function fsDocName(projectId, path) {
-  return `projects/${projectId}/databases/(default)/documents/${path}`;
-}
-
-function fsBaseUrl(projectId) {
-  return `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents`;
-}
-
 export async function fsGet(auth, path, transaction = null) {
-  const qs = transaction ? `?transaction=${encodeURIComponent(transaction)}` : "";
-  const res = await fetch(`${fsBaseUrl(auth.projectId)}/${path}${qs}`, {
+  const cleanPath = String(path).replace(/^\/+/, "");
+  const query = transaction ? `?transaction=${encodeURIComponent(transaction)}` : "";
+  const res = await fetch(`${fsBaseUrl(auth.projectId)}/${cleanPath}${query}`, {
+    method: "GET",
     headers: { Authorization: `Bearer ${auth.accessToken}` }
   });
+
   if (res.status === 404) return null;
   const data = await res.json();
-  if (!res.ok) throw new Error(`Firestore GET ${path}: ${JSON.stringify(data)}`);
+  if (!res.ok) {
+    throw new Error(`Firestore GET ${cleanPath} falhou: ${data?.error?.message || res.status}`);
+  }
   return fromFsDoc(data);
 }
 
-export async function fsUpdate(auth, path, partialData) {
-  const keys = Object.keys(partialData);
-  const maskParams = keys
-    .map((k) => `updateMask.fieldPaths=${encodeURIComponent(k)}`)
-    .join("&");
-  const res = await fetch(`${fsBaseUrl(auth.projectId)}/${path}?${maskParams}`, {
-    method: "PATCH",
-    headers: {
-      Authorization: `Bearer ${auth.accessToken}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({ fields: toFsFields(partialData) })
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(`Firestore PATCH ${path}: ${JSON.stringify(data)}`);
-  return fromFsDoc(data);
-}
-
-export async function fsQueryEq(auth, collectionId, fieldPath, value, limit = 50) {
+export async function fsQueryEq(auth, collectionId, field, value, limit = 50) {
   const res = await fetch(`${fsBaseUrl(auth.projectId)}:runQuery`, {
     method: "POST",
     headers: {
@@ -294,7 +339,7 @@ export async function fsQueryEq(auth, collectionId, fieldPath, value, limit = 50
         from: [{ collectionId }],
         where: {
           fieldFilter: {
-            field: { fieldPath },
+            field: { fieldPath: field },
             op: "EQUAL",
             value: toFsValue(value)
           }
@@ -303,9 +348,15 @@ export async function fsQueryEq(auth, collectionId, fieldPath, value, limit = 50
       }
     })
   });
+
   const rows = await res.json();
-  if (!res.ok) throw new Error(`Firestore QUERY ${collectionId}: ${JSON.stringify(rows)}`);
-  return (rows || []).filter((r) => r.document).map((r) => fromFsDoc(r.document));
+  if (!res.ok) {
+    throw new Error(
+      `Firestore query ${collectionId} falhou: ${rows?.[0]?.error?.message || rows?.error?.message || res.status}`
+    );
+  }
+  if (!Array.isArray(rows)) return [];
+  return rows.filter((r) => r.document).map((r) => fromFsDoc(r.document));
 }
 
 export async function fsBeginTransaction(auth) {
@@ -317,29 +368,36 @@ export async function fsBeginTransaction(auth) {
     },
     body: JSON.stringify({ options: { readWrite: {} } })
   });
+
   const data = await res.json();
   if (!res.ok || !data.transaction) {
-    throw new Error(`Firestore beginTransaction: ${JSON.stringify(data)}`);
+    throw new Error(`Firestore beginTransaction falhou: ${data?.error?.message || res.status}`);
   }
   return data.transaction;
 }
 
 export async function fsCommit(auth, writes, transaction = null) {
-  const body = transaction ? { transaction, writes } : { writes };
+  const payload = { writes };
+  if (transaction) payload.transaction = transaction;
+
   const res = await fetch(`${fsBaseUrl(auth.projectId)}:commit`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${auth.accessToken}`,
       "Content-Type": "application/json"
     },
-    body: JSON.stringify(body)
+    body: JSON.stringify(payload)
   });
+
   const data = await res.json();
-  if (!res.ok) throw new Error(`Firestore commit: ${JSON.stringify(data)}`);
+  if (!res.ok) {
+    throw new Error(`Firestore commit falhou: ${data?.error?.message || res.status}`);
+  }
   return data;
 }
 
 export async function fsRollback(auth, transaction) {
+  if (!transaction) return;
   try {
     await fetch(`${fsBaseUrl(auth.projectId)}:rollback`, {
       method: "POST",
@@ -350,7 +408,7 @@ export async function fsRollback(auth, transaction) {
       body: JSON.stringify({ transaction })
     });
   } catch {
-    // ignore rollback error
+    // ignora falha de rollback
   }
 }
 
@@ -372,6 +430,79 @@ export function buildUpdateWrite(projectId, path, partialData) {
     updateMask: {
       fieldPaths: Object.keys(partialData)
     }
+  };
+}
+
+export async function fsUpdate(auth, path, partialData) {
+  return fsCommit(auth, [buildUpdateWrite(auth.projectId, path, partialData)]);
+}
+
+/* ==================== CUPONS PROMOCIONAIS (SERVIDOR) ==================== */
+
+/**
+ * Valida um cupom promocional direto no Firestore (servidor) e calcula o desconto em centavos.
+ */
+export async function evaluateCoupon(auth, rawCode, eventId, rawSubtotalCents = 0) {
+  const code = String(rawCode || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+  if (!code) {
+    return { valid: false, error: "Digite um código de cupom válido." };
+  }
+
+  // Verifica se o dono desativou o sistema de cupons globalmente
+  const storeSettings = await fsGet(auth, "public_settings/store");
+  if (storeSettings && storeSettings.couponsEnabled === false) {
+    return { valid: false, error: "Cupons promocionais estão desativados no momento." };
+  }
+
+  const coupon = await fsGet(auth, `coupons/${code}`);
+  if (!coupon) {
+    return { valid: false, error: "Cupom não encontrado ou inválido." };
+  }
+
+  if (coupon.active !== true) {
+    return { valid: false, error: "Este cupom está desativado." };
+  }
+
+  if (coupon.eventId && coupon.eventId !== "all" && eventId && coupon.eventId !== eventId) {
+    return { valid: false, error: "Este cupom não é válido para este evento." };
+  }
+
+  const maxUses = Math.max(0, Number(coupon.maxUses || 0));
+  const usedCount = Math.max(0, Number(coupon.usedCount || 0));
+  if (maxUses > 0 && usedCount >= maxUses) {
+    return { valid: false, error: "Este cupom atingiu o limite máximo de usos." };
+  }
+
+  const discountType = coupon.discountType === "fixed" ? "fixed" : "percent";
+  const discountValue = Math.max(0, Number(coupon.discountValue || 0));
+  if (discountValue <= 0) {
+    return { valid: false, error: "Cupom sem valor de desconto configurado." };
+  }
+
+  let discountCents = 0;
+  if (rawSubtotalCents > 0) {
+    if (discountType === "percent") {
+      const clampedPct = Math.min(99, discountValue);
+      discountCents = Math.round(rawSubtotalCents * (clampedPct / 100));
+    } else {
+      discountCents = Math.round(discountValue * 100);
+    }
+    // Garante valor mínimo de R$ 1,00 (100 centavos) exigido pela InfinitePay
+    discountCents = Math.min(Math.max(0, rawSubtotalCents - 100), discountCents);
+  }
+
+  const label =
+    discountType === "percent"
+      ? `${discountValue}% OFF`
+      : `R$ ${discountValue.toFixed(2).replace(".", ",")} OFF`;
+
+  return {
+    valid: true,
+    code,
+    discountType,
+    discountValue,
+    discountCents,
+    label
   };
 }
 
@@ -495,6 +626,9 @@ export async function verifyAndIssueTickets(auth, env, { orderNsu, slug, transac
     } else {
       const writes = [];
       const eventDoc = await fsGet(auth, `events/${order.eventId}`, tx);
+      const couponDoc = order.couponCode
+        ? await fsGet(auth, `coupons/${order.couponCode}`, tx)
+        : null;
 
       if (eventDoc) {
         const tiers = [...(eventDoc.tiers || [])];
@@ -516,6 +650,15 @@ export async function verifyAndIssueTickets(auth, env, { orderNsu, slug, transac
       const installments = Number(checkData.installments || 1);
       const paidAmountCents = Number(checkData.paid_amount || order.totalCents || 0);
       const nowDate = new Date();
+      const formattedPurchaseDate = formatDateTimeBR(nowDate);
+
+      if (couponDoc && order.couponCode) {
+        writes.push(
+          buildUpdateWrite(auth.projectId, `coupons/${order.couponCode}`, {
+            usedCount: Number(couponDoc.usedCount || 0) + 1
+          })
+        );
+      }
 
       for (let i = 0; i < Number(order.quantity || 1); i++) {
         const ticketId = randomHex(6);
@@ -546,7 +689,8 @@ export async function verifyAndIssueTickets(auth, env, { orderNsu, slug, transac
         writes.push(buildSetWrite(auth.projectId, `tickets/${ticketId}`, ticketDoc));
         createdTickets.push({
           ...ticketDoc,
-          createdAt: nowDate.toLocaleString("pt-BR")
+          createdAt: formattedPurchaseDate,
+          createdAtIso: nowDate.toISOString()
         });
       }
 
@@ -576,7 +720,8 @@ export async function verifyAndIssueTickets(auth, env, { orderNsu, slug, transac
     existing.forEach((t) => {
       createdTickets.push({
         ...t,
-        createdAt: t.createdAt ? new Date(t.createdAt).toLocaleString("pt-BR") : ""
+        createdAt: formatDateTimeBR(t.createdAt),
+        createdAtIso: t.createdAt || null
       });
     });
   }
