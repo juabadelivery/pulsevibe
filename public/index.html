@@ -4,17 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PulseVibe — Eventos, Shows & Bilheteria Oficial</title>
-     <link rel="icon" type="image/png" href="sale.png">
+  <link rel="icon" type="image/png" href="sale.png" />
+
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-   
-  <!-- QRCode.js for real scannable tickets (ready for Android ML Kit scanner) -->
+
+  <!-- QRCode.js para geração de QR Codes legíveis pelo App Android (ML Kit) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
   <!-- Google Fonts: Inter & Plus Jakarta Sans -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
 
   <script>
     tailwind.config = {
@@ -176,7 +177,7 @@
         <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
           <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-300 text-xs sm:text-sm font-medium">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-            <span>PIX  & Cartão em até 12x • InfinitePay</span>
+            <span>PIX Taxa Zero & Cartão em até 12x • InfinitePay</span>
           </div>
 
           <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.1]">
@@ -354,7 +355,7 @@
             Receba cupons secretos e acesso antecipado aos lotes promocionais.
           </h3>
           <p class="text-zinc-300 text-sm sm:text-base">
-            Use o cupom <code class="px-2 py-0.5 rounded bg-black/50 text-cyan-300 font-mono font-bold">VIBE10</code> no checkout para ganhar 10% de desconto em qualquer setor!
+            Cadastre seu e-mail na lista VIP para receber códigos de desconto oficiais e ser avisado antes da virada de lote!
           </p>
         </div>
         <form id="newsletterForm" class="lg:col-span-5 flex flex-col sm:flex-row gap-3">
@@ -410,7 +411,7 @@
       <div class="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
         <div>
           <h3 id="ticketModalTitle" class="font-display font-bold text-lg text-white">Garantir Ingressos</h3>
-          <p id="ticketModalSubtitle" class="text-xs text-zinc-400">Compra rápida sem senha • PIX  ou Cartão 12x</p>
+          <p id="ticketModalSubtitle" class="text-xs text-zinc-400">Compra rápida sem senha • PIX Taxa Zero ou Cartão 12x</p>
         </div>
         <button type="button" onclick="closeModal('ticketModal')" aria-label="Fechar checkout" class="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center text-sm">
           ✕
@@ -459,6 +460,8 @@
     import {
       getFirestore,
       collection,
+      doc,
+      getDoc,
       getDocs
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
@@ -477,6 +480,7 @@
     const state = {
       firestoreConnected: false,
       isLoadingEvents: true,
+      couponsEnabled: true,
       events: [],
       savedEventIds: new Set(),
       myTickets: [],
@@ -496,11 +500,13 @@
         event: null,
         tierId: "pista",
         qty: 1,
-        discountApplied: false,
+        appliedCoupon: null,
+        validatingCoupon: false,
         buyer: { name: "", cpf: "", email: "", emailConfirm: "", whatsapp: "" }
       }
     };
 
+    /* ==================== UTILITÁRIOS ==================== */
     function formatBRL(value) {
       return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     }
@@ -615,12 +621,41 @@
       text.textContent = label;
     }
 
+    function formatPurchaseDateTime(ticket) {
+      const raw = ticket?.createdAtIso || ticket?.createdAt;
+      if (!raw) return "";
+      if (typeof raw === "string" && raw.includes("às")) return raw;
+      try {
+        let d = null;
+        if (typeof raw === "object" && raw.seconds) {
+          d = new Date(raw.seconds * 1000);
+        } else {
+          d = new Date(raw);
+        }
+        if (d && !isNaN(d.getTime())) {
+          const dd = String(d.getDate()).padStart(2, "0");
+          const mo = String(d.getMonth() + 1).padStart(2, "0");
+          const yyyy = d.getFullYear();
+          const hh = String(d.getHours()).padStart(2, "0");
+          const mm = String(d.getMinutes()).padStart(2, "0");
+          return `${dd}/${mo}/${yyyy} às ${hh}:${mm}`;
+        }
+      } catch (_) {
+        // usa fallback abaixo
+      }
+      return String(raw);
+    }
+
     /* ==================== LEITURA DE EVENTOS (1 LEITURA POR VISITA) ==================== */
     async function loadPublicEvents() {
       try {
-        const snap = await getDocs(collection(db, "events"));
+        const [snap, storeSnap] = await Promise.all([
+          getDocs(collection(db, "events")),
+          getDoc(doc(db, "public_settings", "store")).catch(() => null)
+        ]);
         state.firestoreConnected = true;
         state.isLoadingEvents = false;
+        state.couponsEnabled = !(storeSnap && storeSnap.exists() && storeSnap.data().couponsEnabled === false);
         updateStatusIndicator(true, "Firestore Online");
 
         const loaded = [];
@@ -915,7 +950,8 @@
         event: ev,
         tierId: availableTier ? availableTier.id : "pista",
         qty: 1,
-        discountApplied: false,
+        appliedCoupon: null,
+        validatingCoupon: false,
         buyer: {
           name: state.checkout.buyer.name || "",
           cpf: state.checkout.buyer.cpf || "",
@@ -941,20 +977,31 @@
       const tier = getSelectedTier();
       const qty = state.checkout.qty;
       const subtotal = Number(tier.price || 0) * qty;
-      const discount = state.checkout.discountApplied ? subtotal * 0.1 : 0;
-      const ticketsAfterDiscount = Math.max(0, subtotal - discount);
+      const coupon = state.checkout.appliedCoupon;
+
+      let discount = 0;
+      if (coupon) {
+        if (coupon.discountType === "fixed") {
+          discount = Math.max(0, Number(coupon.discountValue || 0));
+        } else {
+          discount = subtotal * (Math.min(99, Math.max(0, Number(coupon.discountValue || 0))) / 100);
+        }
+        discount = Math.min(Math.max(0, subtotal - 1), Math.round(discount * 100) / 100);
+      }
+
+      const ticketsAfterDiscount = Math.max(1, Math.round((subtotal - discount) * 100) / 100);
       const feePercent = Math.max(0, Number(state.checkout.event?.serviceFeePercent || 0));
       const feeFixed = Math.max(0, Number(state.checkout.event?.serviceFeeFixed || 0));
       const feeAmount = Math.round(((ticketsAfterDiscount * (feePercent / 100)) + (feeFixed * qty)) * 100) / 100;
       const total = Math.max(1, Math.round((ticketsAfterDiscount + feeAmount) * 100) / 100);
-      return { tier, subtotal, discount, feePercent, feeFixed, feeAmount, total };
+      return { tier, subtotal, discount, coupon, feePercent, feeFixed, feeAmount, total };
     }
 
     function renderCheckoutStep() {
       const body = document.getElementById("ticketModalBody");
       const titleEl = document.getElementById("ticketModalTitle");
       const subEl = document.getElementById("ticketModalSubtitle");
-      const { event, qty, discountApplied, step, buyer } = state.checkout;
+      const { event, qty, appliedCoupon, validatingCoupon, step, buyer } = state.checkout;
       const { tier, subtotal, discount, feePercent, feeFixed, feeAmount, total } = calculateCheckoutTotals();
       const tierRemaining = Math.max(0, Number(tier.totalQty || 0) - Number(tier.soldQty || 0));
       const feeLabel = feePercent > 0 && feeFixed > 0
@@ -1030,7 +1077,7 @@
             }).join("")}
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+          <div class="grid grid-cols-1 ${state.couponsEnabled ? "sm:grid-cols-2" : ""} gap-4 pt-1">
             <div>
               <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Quantidade (máx. 6)</label>
               <div class="flex items-center justify-between bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2">
@@ -1041,15 +1088,29 @@
               <span class="text-[11px] text-zinc-500 mt-1 block">Restam ${tierRemaining} neste lote</span>
             </div>
 
-            <div>
-              <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Cupom Promocional</label>
-              <div class="flex gap-2">
-                <input id="promoInput" type="text" value="${discountApplied ? "VIBE10" : ""}" placeholder="Ex: VIBE10" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white uppercase focus:border-cyan-400 focus:outline-none" />
-                <button type="button" onclick="applyPromoCode()" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-cyan-400 font-bold text-xs shrink-0">
-                  Aplicar
-                </button>
+            ${state.couponsEnabled ? `
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Cupom Promocional</label>
+                ${appliedCoupon ? `
+                  <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+                    <div class="min-w-0">
+                      <span class="text-xs font-mono font-bold text-emerald-300 block truncate">${escapeHtml(appliedCoupon.code)}</span>
+                      <span class="text-[10px] text-emerald-200/80">${escapeHtml(appliedCoupon.label)}</span>
+                    </div>
+                    <button type="button" onclick="removePromoCode()" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[11px] font-bold shrink-0">
+                      Remover
+                    </button>
+                  </div>
+                ` : `
+                  <div class="flex gap-2">
+                    <input id="promoInput" type="text" placeholder="Digite seu cupom" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white uppercase focus:border-cyan-400 focus:outline-none" />
+                    <button type="button" ${validatingCoupon ? "disabled" : ""} onclick="applyPromoCode()" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 text-cyan-400 font-bold text-xs shrink-0">
+                      ${validatingCoupon ? "..." : "Aplicar"}
+                    </button>
+                  </div>
+                `}
               </div>
-            </div>
+            ` : ""}
           </div>
 
           <div class="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-1.5">
@@ -1057,9 +1118,9 @@
               <span>${qty}x ${escapeHtml(tier.name)}</span>
               <span>${formatBRL(subtotal)}</span>
             </div>
-            ${discountApplied ? `
+            ${appliedCoupon && discount > 0 ? `
               <div class="flex justify-between text-xs text-emerald-400 font-semibold">
-                <span>Cupom VIBE10 (10% OFF)</span>
+                <span>Cupom ${escapeHtml(appliedCoupon.code)} (${escapeHtml(appliedCoupon.label)})</span>
                 <span>- ${formatBRL(discount)}</span>
               </div>
             ` : ""}
@@ -1089,7 +1150,8 @@
             <div class="p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-between text-xs">
               <div>
                 <span class="text-cyan-200 font-medium block">${qty}x ${escapeHtml(tier.name)}</span>
-                ${feeAmount > 0 ? `<span class="text-[11px] text-zinc-400">Inclui ${formatBRL(feeAmount)} de taxa de serviço</span>` : ""}
+                ${appliedCoupon ? `<span class="text-[11px] text-emerald-300 block">Cupom ${escapeHtml(appliedCoupon.code)} aplicado</span>` : ""}
+                ${feeAmount > 0 ? `<span class="text-[11px] text-zinc-400 block">Inclui ${formatBRL(feeAmount)} de taxa de serviço</span>` : ""}
               </div>
               <span class="font-display font-extrabold text-white text-sm">${formatBRL(total)}</span>
             </div>
@@ -1179,7 +1241,7 @@
       state.lookup.email = email;
       state.lookup.cpf = cpf;
 
-      const { event, qty, discountApplied } = state.checkout;
+      const { event, qty, appliedCoupon } = state.checkout;
       const { tier, total } = calculateCheckoutTotals();
 
       const btn = document.getElementById("payInfinitePayBtn");
@@ -1196,7 +1258,7 @@
             eventId: event.id,
             tierId: tier.id,
             quantity: qty,
-            couponCode: discountApplied ? "VIBE10" : null,
+            couponCode: appliedCoupon ? appliedCoupon.code : null,
             buyer: {
               name,
               cpf: cpf.replace(/\D/g, ""),
@@ -1229,14 +1291,14 @@
       const body = document.getElementById("ticketModalBody");
       const titleEl = document.getElementById("ticketModalTitle");
       const subEl = document.getElementById("ticketModalSubtitle");
-      titleEl.textContent = "Não foi possível iniciar o pagamento";
+      titleEl.textContent = "Não foi possível abrir o pagamento";
       subEl.textContent = `Valor do pedido: ${formatBRL(total)}`;
 
       body.innerHTML = `
         <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-2">
-          <p class="text-xs font-bold text-amber-300">⚠️ Verifique a configuração do servidor ou da InfinitePay</p>
+          <p class="text-xs font-bold text-amber-300">⚠️ Atenção ao iniciar o checkout</p>
           <p class="text-xs text-zinc-300 leading-relaxed">
-            Confira se sua <strong>InfiniteTag</strong> e <strong>API Key</strong> estão salvas na aba <strong>⚙️ Configurar InfinitePay</strong> do Painel do Dono e se as variáveis secretas estão configuradas no Cloudflare Worker.
+            Não foi possível gerar o link de pagamento na InfinitePay neste momento. Confira os dados informados ou tente novamente em instantes.
           </p>
           <p class="text-[11px] text-zinc-400 font-mono bg-zinc-950/80 p-2.5 rounded-xl border border-zinc-800 break-words">
             Detalhe: ${escapeHtml(errorDetail)}
@@ -1248,12 +1310,13 @@
             ← Voltar
           </button>
           <button type="button" onclick="closeModal('ticketModal')" class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold">
-            Fechar
+            Entendi
           </button>
         </div>
       `;
     }
 
+    /* ==================== INGRESSO DIGITAL & DOWNLOAD PNG ==================== */
     function buildTicketCardHtml(ticket, qrDomId) {
       const colorMap = {
         blue: "bg-blue-500/20 text-blue-300 border-blue-500/30",
@@ -1261,6 +1324,7 @@
         amber: "bg-amber-500/20 text-amber-300 border-amber-500/30"
       };
       const tierBadgeClass = colorMap[ticket.tierColor] || colorMap.purple;
+      const purchaseDateText = formatPurchaseDateTime(ticket);
       const statusBadge = ticket.status === "used"
         ? `<span class="px-2 py-0.5 rounded bg-zinc-700 text-zinc-300 text-[10px] font-bold uppercase">Utilizado</span>`
         : ticket.status === "cancelled"
@@ -1289,6 +1353,11 @@
               <div class="text-[10px] font-mono text-zinc-500 truncate">
                 ID: ${escapeHtml(ticket.id || "")}
               </div>
+              ${purchaseDateText ? `
+                <div class="text-[10px] text-zinc-400">
+                  Comprado em: <span class="text-zinc-200 font-medium">${escapeHtml(purchaseDateText)}</span>
+                </div>
+              ` : ""}
             </div>
           </div>
 
@@ -1404,28 +1473,37 @@
       ctx.font = "bold 24px Inter, sans-serif";
       ctx.fillText(`SETOR: ${(ticket.tierName || "").toUpperCase()}`, 76, 293);
 
+      // Moldura branca + QR Code central
       ctx.fillStyle = "#ffffff";
-      ctx.fillRect(190, 360, 340, 340);
+      ctx.fillRect(190, 345, 340, 340);
       if (qrCanvas) {
-        ctx.drawImage(qrCanvas, 215, 385, 290, 290);
+        ctx.drawImage(qrCanvas, 215, 370, 290, 290);
       } else if (qrImg) {
-        ctx.drawImage(qrImg, 215, 385, 290, 290);
+        ctx.drawImage(qrImg, 215, 370, 290, 290);
       }
+
+      const purchaseDateText = formatPurchaseDateTime(ticket);
 
       ctx.fillStyle = "#a1a1aa";
       ctx.font = "bold 18px Inter, sans-serif";
-      ctx.fillText("TITULAR", 54, 775);
+      ctx.fillText("TITULAR", 54, 752);
       ctx.fillStyle = "#ffffff";
       ctx.font = "bold 28px Inter, sans-serif";
-      ctx.fillText(ticket.holderName || "", 54, 815);
+      ctx.fillText(ticket.holderName || "", 54, 792);
 
       ctx.fillStyle = "#a1a1aa";
       ctx.font = "500 22px monospace";
-      ctx.fillText(`CPF: ${ticket.maskedCpf}   •   ID: ${ticket.id}`, 54, 860);
+      ctx.fillText(`CPF: ${ticket.maskedCpf}   •   ID: ${ticket.id}`, 54, 836);
+
+      if (purchaseDateText) {
+        ctx.fillStyle = "#d4d4d8";
+        ctx.font = "500 19px Inter, sans-serif";
+        ctx.fillText(`Comprado em: ${purchaseDateText}`, 54, 876);
+      }
 
       ctx.fillStyle = "#38bdf8";
       ctx.font = "bold 18px monospace";
-      ctx.fillText(ticket.qrToken || "", 54, 920);
+      ctx.fillText(ticket.qrToken || "", 54, 926);
 
       ctx.fillStyle = "#71717a";
       ctx.font = "16px Inter, sans-serif";
@@ -1438,6 +1516,7 @@
       showToast("Imagem do ingresso salva no seu dispositivo!", "success");
     }
 
+    /* ==================== RETORNO DA INFINITEPAY ==================== */
     async function checkInfinitePayReturnParams() {
       const params = new URLSearchParams(window.location.search);
       const orderNsu = params.get("order_nsu");
@@ -1814,7 +1893,7 @@
       setInterval(refreshCountdownTick, 1000);
     }
 
-    /* ==================== EXPORTS & INIT ==================== */
+    /* ==================== EXPOR FUNÇÕES GLOBAIS ==================== */
     window.openModal = openModal;
     window.closeModal = closeModal;
     window.openDetailsModal = openDetailsModal;
@@ -1848,16 +1927,52 @@
       }
     };
 
-    window.applyPromoCode = () => {
+    window.applyPromoCode = async () => {
       const input = document.getElementById("promoInput");
       if (!input) return;
-      if (input.value.trim().toUpperCase() === "VIBE10") {
-        state.checkout.discountApplied = true;
-        showToast("🎉 Cupom VIBE10 aplicado! 10% OFF.", "success");
-        renderCheckoutStep();
-      } else {
-        showToast("Cupom inválido. Experimente VIBE10.", "info");
+      const code = input.value.trim().toUpperCase();
+      if (!code) {
+        showToast("Digite o código do cupom.", "warning");
+        return;
       }
+
+      state.checkout.validatingCoupon = true;
+      renderCheckoutStep();
+
+      try {
+        const res = await fetch("/api/validate-coupon", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            code,
+            eventId: state.checkout.event?.id || ""
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.valid) {
+          state.checkout.appliedCoupon = {
+            code: data.code,
+            discountType: data.discountType,
+            discountValue: data.discountValue,
+            label: data.label
+          };
+          showToast(`🎉 Cupom ${data.code} aplicado! (${data.label})`, "success");
+        } else {
+          state.checkout.appliedCoupon = null;
+          showToast(data.error || "Cupom inválido ou desativado.", "error");
+        }
+      } catch (err) {
+        showToast("Erro ao validar cupom. Tente novamente.", "error");
+      } finally {
+        state.checkout.validatingCoupon = false;
+        renderCheckoutStep();
+      }
+    };
+
+    window.removePromoCode = () => {
+      state.checkout.appliedCoupon = null;
+      showToast("Cupom removido.", "info");
+      renderCheckoutStep();
     };
 
     window.goToCheckoutStep2 = () => {
@@ -1870,6 +1985,7 @@
       renderCheckoutStep();
     };
 
+    /* ==================== INICIALIZAÇÃO ==================== */
     document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("savedCountBadge").textContent = state.savedEventIds.size;
       startCountdown();
@@ -1910,7 +2026,7 @@
         e.preventDefault();
         const emailInput = document.getElementById("newsletterEmail");
         if (emailInput.value.trim()) {
-          showToast("✨ Você entrou na Lista VIP! Use o cupom VIBE10.", "success");
+          showToast("✨ Você entrou na Lista VIP! Fique de olho no seu e-mail.", "success");
           emailInput.value = "";
         }
       });
