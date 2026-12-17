@@ -14,18 +14,23 @@ import {
 export async function onRequestPost({ request, env }) {
   try {
     const body = await readJsonBody(request);
-    const {
-      order_nsu,
-      transaction_nsu,
-      invoice_slug,
-      slug,
-      event,
-      status,
-      receipt_url
-    } = body;
+    const dataObj = body?.data && typeof body.data === "object" ? body.data : {};
 
-    const eventType = event || status;
-    const resolvedSlug = invoice_slug || slug;
+    const order_nsu = body.order_nsu || dataObj.order_nsu;
+    const transaction_nsu = body.transaction_nsu || dataObj.transaction_nsu;
+    const resolvedSlug =
+      body.invoice_slug || body.slug || dataObj.invoice_slug || dataObj.slug;
+    const receipt_url = body.receipt_url || dataObj.receipt_url;
+
+    const rawEventType =
+      body.event ||
+      body.event_type ||
+      body.type ||
+      body.status ||
+      dataObj.event ||
+      dataObj.status ||
+      "";
+    const eventType = String(rawEventType).trim().toLowerCase();
 
     if (!order_nsu) {
       return jsonResponse({ error: "Missing order_nsu" }, 400);
@@ -33,30 +38,39 @@ export async function onRequestPost({ request, env }) {
 
     const auth = await getGoogleAuth(env);
 
-    // Estorno, cancelamento ou falha de pagamento -> libera reserva ou cancela QR Codes
+    // Estorno, cancelamento ou falha de pagamento -> libera reserva/lote e cancela QR Codes
     if (
       eventType === "refunded" ||
       eventType === "canceled" ||
+      eventType === "cancelled" ||
       eventType === "payment_failed"
     ) {
+      const normalizedStatus = eventType === "cancelled" ? "canceled" : eventType;
       const tx = await fsBeginTransaction(auth);
       try {
         const order = await fsGet(auth, `orders/${order_nsu}`, tx);
         if (order) {
           const writes = [];
-          if (order.status === "pending") {
+          const qty = Number(order.quantity || 0);
+
+          // Se estava pendente, devolve reservedQty; se já estava pago e foi estornado, devolve soldQty
+          if (order.status === "pending" || (order.status === "paid" && normalizedStatus === "refunded")) {
             const eventDoc = await fsGet(auth, `events/${order.eventId}`, tx);
             if (eventDoc) {
               const tiers = [...(eventDoc.tiers || [])];
               const idx = tiers.findIndex((t) => t.id === order.tierId);
               if (idx !== -1) {
-                tiers[idx] = {
-                  ...tiers[idx],
-                  reservedQty: Math.max(
-                    0,
-                    Number(tiers[idx].reservedQty || 0) - Number(order.quantity || 0)
-                  )
-                };
+                if (order.status === "pending") {
+                  tiers[idx] = {
+                    ...tiers[idx],
+                    reservedQty: Math.max(0, Number(tiers[idx].reservedQty || 0) - qty)
+                  };
+                } else if (order.status === "paid" && normalizedStatus === "refunded") {
+                  tiers[idx] = {
+                    ...tiers[idx],
+                    soldQty: Math.max(0, Number(tiers[idx].soldQty || 0) - qty)
+                  };
+                }
                 writes.push(buildUpdateWrite(auth.projectId, `events/${order.eventId}`, { tiers }));
               }
             }
@@ -64,7 +78,7 @@ export async function onRequestPost({ request, env }) {
 
           writes.push(
             buildUpdateWrite(auth.projectId, `orders/${order_nsu}`, {
-              status: eventType,
+              status: normalizedStatus,
               updatedAt: new Date()
             })
           );
@@ -81,7 +95,7 @@ export async function onRequestPost({ request, env }) {
         const cancelWrites = tickets.map((t) =>
           buildUpdateWrite(auth.projectId, `tickets/${t._id}`, {
             status: "cancelled",
-            cancelledReason: eventType,
+            cancelledReason: normalizedStatus,
             cancelledAt: new Date()
           })
         );
